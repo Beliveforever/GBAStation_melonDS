@@ -6,6 +6,9 @@
 #include <vector>
 
 #include "nds_stub/NdsStubTypes.hpp"
+#ifdef WOPLAY_MODULE
+#include "tico_glass.h"
+#endif
 
 namespace beiklive::nds_stub {
 
@@ -112,10 +115,11 @@ struct NdsCheatItem {
     std::vector<std::uint32_t> words;
 };
 
+class NdsGameLayer;
 class NdsMenuLayer {
 public:
 #ifdef WOPLAY_MODULE
-    void setScreenPreviews(const std::vector<std::uint8_t>& rgba,int width,int height);
+    void setScreenPreviews(const std::vector<std::uint8_t>& rgba,int width,int height,const NdsGameLayer& game);
 #endif
     enum class Item {
         Resume,
@@ -160,6 +164,7 @@ public:
 private:
 #ifdef WOPLAY_MODULE
     std::vector<std::uint32_t> screenPreviews_;
+    std::vector<WoScreenPlacement> placements_;
 #endif
     enum class FocusScope {
         Tabs,

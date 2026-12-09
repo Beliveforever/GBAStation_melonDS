@@ -297,8 +297,17 @@ int main() {
                 ClientToScreen(hwnd,&origin);
                 CoreCommand command=CoreCommand::Resume;
                 try {
-                    command=woplay::windowsGlass(origin.x,origin.y,bounds.right,bounds.bottom,
-                        woplay::captureGameWindow(hwnd),callbacks);
+                    paint();
+                    gbastation::resources::Image snapshot;
+                    if(SDL_GetRendererOutputSize(renderer,&snapshot.width,&snapshot.height)==0 &&
+                       snapshot.width>0 && snapshot.height>0) {
+                        snapshot.rgba.resize(size_t(snapshot.width)*snapshot.height*4);
+                        if(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_RGBA32,
+                                                snapshot.rgba.data(),snapshot.width*4)!=0)
+                            snapshot={};
+                    }
+                    if(!snapshot) snapshot=woplay::captureGameWindow(hwnd);
+                    command=woplay::windowsGlass(origin.x,origin.y,bounds.right,bounds.bottom,snapshot,callbacks);
                 } catch (const std::exception& failure) {
                     woplay_core_log(3,"menu",failure.what());
                     caption(failure.what());

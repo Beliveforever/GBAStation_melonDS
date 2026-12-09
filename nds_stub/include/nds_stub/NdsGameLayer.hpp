@@ -81,15 +81,15 @@ public:
     const std::string& shaderType() const { return m_shaderType; }
     void setShaderParams(const std::array<float, 8>& params) { m_shaderParams = params; }
 
-private:
     struct ScreenDrawRect {
         bool sourceTop = true;
         RectF rect {};
         RectF layoutRect {};
     };
 
-    RectF touchRect() const;
     std::vector<ScreenDrawRect> computeScreenRects() const;
+private:
+    RectF touchRect() const;
     RectF layoutBounds() const;
     RectF rotateScreenRect(const RectF& rect, const RectF& layoutRect) const;
     bool mapPointToUnrotated(float x, float y, const ScreenDrawRect& item, float& outX, float& outY) const;

@@ -3819,7 +3819,7 @@ int RunDekoRuntime(const DekoRunOptions& options)
             std::vector<std::uint8_t> preview;
             int pw=0,ph=0;
             gameLayer.copyCachedFrameRgba(preview,pw,ph);
-            menuLayer.setScreenPreviews(preview,pw,ph);
+            menuLayer.setScreenPreviews(preview,pw,ph,gameLayer);
 #endif
             pendingMenuOpen = false;
             menuLayer.open();

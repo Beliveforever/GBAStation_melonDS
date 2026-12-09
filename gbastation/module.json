@@ -1,7 +1,7 @@
 {
   "id": "melonds",
   "name": "melonDS",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "nro": "woplay-melonds.nro",
   "settings": "../../config/cores/melonds/settings.json",
   "system_dir": "melonds",

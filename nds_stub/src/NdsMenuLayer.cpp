@@ -1,5 +1,6 @@
 #ifdef WOPLAY_MODULE
 #include "tico_glass.h"
+#include "nds_stub/NdsGameLayer.hpp"
 #include "native_game.h"
 #endif
 #include "fulldex/Presentation.h"
@@ -24,7 +25,16 @@
 
 namespace beiklive::nds_stub {
 #ifdef WOPLAY_MODULE
-void NdsMenuLayer::setScreenPreviews(const std::vector<std::uint8_t>& rgba,int width,int height) {
+void NdsMenuLayer::setScreenPreviews(const std::vector<std::uint8_t>& rgba,int width,int height,const NdsGameLayer& game) {
+    placements_.clear();
+    for(const auto& item:game.computeScreenRects()) {
+        const auto& r=item.rect;
+        const auto& custom=game.customLayoutSettings();
+        const float opacity=game.screenLayout()==int(NdsGameLayer::ScreenLayout::Custom)
+            ? .01f*(item.sourceTop?custom.topOpacity:custom.bottomOpacity) : 1.f;
+        placements_.push_back({r.x/kScreenWidth,r.y/kScreenHeight,r.w/kScreenWidth,r.h/kScreenHeight,
+                               opacity,item.sourceTop?0:1,game.orientation()});
+    }
     screenPreviews_.clear();
     if(width<1 || height<2 || rgba.size()<size_t(width)*height*4)return;
     screenPreviews_.resize(256*384);
@@ -1676,6 +1686,8 @@ NdsMenuResult NdsMenuLayer::update(std::uint64_t buttonsDown, std::uint64_t butt
     if (!m_visible) return {};
     WoPauseFrame frame{};
     if(!screenPreviews_.empty()) {
+        frame.placementCount=std::min<size_t>(placements_.size(),std::size(frame.placements));
+        std::copy_n(placements_.begin(),frame.placementCount,frame.placements);
         frame.ndsScreens[0]=screenPreviews_.data();
         frame.ndsScreens[1]=screenPreviews_.data()+256*192;
     }
