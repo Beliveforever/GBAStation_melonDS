@@ -78,12 +78,13 @@ RectF customCanvasRect(const RectF& bounds,
                        float baseX,
                        float baseY,
                        float scale,
+                       float aspect,
                        float offsetX,
                        float offsetY)
 {
-    scale = std::clamp(scale, 1.0f, 10.0f);
+    scale = std::clamp(scale, 0.25f, 10.0f);
     const float dstW = std::max(4.0f, std::round(256.0f * scale / 4.0f) * 4.0f);
-    const float dstH = std::max(3.0f, dstW * 3.0f / 4.0f);
+    const float dstH = std::max(3.0f, dstW * 0.75f / std::clamp(aspect, 0.25f, 4.0f));
     const float dstX = baseX + offsetX - (dstW - 256.0f) * 0.5f;
     const float dstY = baseY + offsetY - (dstH - 192.0f) * 0.5f;
     return {
@@ -449,6 +450,7 @@ std::vector<NdsGameLayer::ScreenDrawRect> NdsGameLayer::computeScreenRects() con
                                    topBaseX,
                                    topBaseY,
                                    m_customLayout.topScale,
+                                   m_customLayout.topAspect,
                                    m_customLayout.topOffsetX,
                                    m_customLayout.topOffsetY));
         add(false, customCanvasRect(bounds,
@@ -457,6 +459,7 @@ std::vector<NdsGameLayer::ScreenDrawRect> NdsGameLayer::computeScreenRects() con
                                     bottomBaseX,
                                     bottomBaseY,
                                     m_customLayout.bottomScale,
+                                    m_customLayout.bottomAspect,
                                     m_customLayout.bottomOffsetX,
                                     m_customLayout.bottomOffsetY));
         break;
@@ -767,7 +770,7 @@ bool NdsGameLayer::refreshMenuFreezeTexture()
 
 void NdsGameLayer::drawScreenTexture(const ScreenDrawRect& item,
                                      std::uint32_t texture,
-                                     const RectF& sourceRect) const
+                                     const RectF& sourceRect, float opacity) const
 {
     const Gfx::Vector2f subPosition{sourceRect.x, sourceRect.y};
     const Gfx::Vector2f subSize{sourceRect.w, sourceRect.h};
@@ -778,7 +781,7 @@ void NdsGameLayer::drawScreenTexture(const ScreenDrawRect& item,
                            {item.rect.w, item.rect.h},
                            subPosition,
                            subSize,
-                           {1.0f, 1.0f, 1.0f, 1.0f});
+                           {1.0f, 1.0f, 1.0f, opacity});
         return;
     }
 
@@ -817,7 +820,7 @@ void NdsGameLayer::drawScreenTexture(const ScreenDrawRect& item,
                        p2,
                        p3,
                        subPosition,
-                       subSize);
+                       subSize,{1,1,1,opacity});
 }
 
 void NdsGameLayer::drawScreenTextureMultiPass(const ScreenDrawRect& item,
@@ -828,7 +831,7 @@ void NdsGameLayer::drawScreenTextureMultiPass(const ScreenDrawRect& item,
                                               std::uint32_t tempTextureA,
                                               std::uint32_t tempTextureB,
                                               int tempWidth,
-                                              int tempHeight) const
+                                              int tempHeight, float opacity) const
 {
     const Gfx::Vector2f subPosition{sourceRect.x, sourceRect.y};
     const Gfx::Vector2f subSize{sourceRect.w, sourceRect.h};
@@ -850,7 +853,7 @@ void NdsGameLayer::drawScreenTextureMultiPass(const ScreenDrawRect& item,
                                        tempTextureA,
                                        tempTextureB,
                                        static_cast<u32>(tempWidth),
-                                       static_cast<u32>(tempHeight));
+                                       static_cast<u32>(tempHeight),opacity);
         return;
     }
 
@@ -895,7 +898,7 @@ void NdsGameLayer::drawScreenTextureMultiPass(const ScreenDrawRect& item,
                                    tempTextureA,
                                    tempTextureB,
                                    static_cast<u32>(tempWidth),
-                                   static_cast<u32>(tempHeight));
+                                   static_cast<u32>(tempHeight),opacity);
 }
 
 void NdsGameLayer::drawScreens() const
@@ -938,6 +941,7 @@ void NdsGameLayer::drawScreens() const
     for (const auto& item : rects)
     {
         const int sourceScreen = item.sourceTop ? 0 : 1;
+        const float opacity=m_layout==ScreenLayout::Custom ? (item.sourceTop?m_customLayout.topOpacity:m_customLayout.bottomOpacity)*.01f : 1.f;
         if (useFreeze)
         {
             const RectF sourceRect {0.0f,
@@ -958,16 +962,16 @@ void NdsGameLayer::drawScreens() const
                                                m_shaderPassTextures[0],
                                                m_shaderPassTextures[1],
                                                tempW,
-                                               tempH);
+                                               tempH,opacity);
                 }
                 else
                 {
-                    drawScreenTexture(item, m_menuFreezeTexture, sourceRect);
+                    drawScreenTexture(item, m_menuFreezeTexture, sourceRect,opacity);
                 }
             }
             else
             {
-                drawScreenTexture(item, m_menuFreezeTexture, sourceRect);
+                drawScreenTexture(item, m_menuFreezeTexture, sourceRect,opacity);
             }
         }
         else
@@ -988,16 +992,16 @@ void NdsGameLayer::drawScreens() const
                                                m_shaderPassTextures[0],
                                                m_shaderPassTextures[1],
                                                tempW,
-                                               tempH);
+                                               tempH,opacity);
                 }
                 else
                 {
-                    drawScreenTexture(item, texture, sourceRect);
+                    drawScreenTexture(item, texture, sourceRect,opacity);
                 }
             }
             else
             {
-                drawScreenTexture(item, texture, sourceRect);
+                drawScreenTexture(item, texture, sourceRect,opacity);
             }
         }
     }
@@ -1008,12 +1012,9 @@ void NdsGameLayer::drawScreens() const
     if (m_overlayEnabled && m_overlayTexture != 0 && m_overlayWidth > 0 && m_overlayHeight > 0)
     {
         Gfx::SetSampler(Gfx::sampler_Linear | Gfx::sampler_ClampToEdge);
-        Gfx::DrawRectangle(m_overlayTexture,
-                           {0.0f, 0.0f},
-                           {static_cast<float>(kScreenWidth), static_cast<float>(kScreenHeight)},
-                           {0.0f, 0.0f},
-                           {static_cast<float>(m_overlayWidth), static_cast<float>(m_overlayHeight)},
-                           {1.0f, 1.0f, 1.0f, 1.0f});
+        const RectF output{0, 0, kScreenWidth, kScreenHeight};
+        drawScreenTexture({false,output,layoutBounds()},m_overlayTexture,
+                          {0,0,float(m_overlayWidth),float(m_overlayHeight)});
     }
     Gfx::SetSampler(Gfx::sampler_Nearest | Gfx::sampler_ClampToEdge);
     Gfx::SignalFence(m_renderer->FramebufferPresented[front]);

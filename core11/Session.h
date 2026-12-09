@@ -5,6 +5,7 @@
 
 namespace Core11 {
 struct Settings {
+    std::string wirelessIdentityDirectory;
     std::string bios9, bios7, firmware, dldiImage;
     bool jit = true, branch = true, literal = true, fastmem = true, directBoot = true;
     bool threadedRenderer = true;

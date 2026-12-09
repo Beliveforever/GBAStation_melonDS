@@ -97,7 +97,7 @@ private:
     RectF firstRectForSource(bool sourceTop) const;
     void drawScreenTexture(const ScreenDrawRect& item,
                            std::uint32_t texture,
-                           const RectF& sourceRect) const;
+                           const RectF& sourceRect, float opacity=1) const;
     void drawScreenTextureMultiPass(const ScreenDrawRect& item,
                                     std::uint32_t texture,
                                     const RectF& sourceRect,
@@ -106,7 +106,7 @@ private:
                                     std::uint32_t tempTextureA,
                                     std::uint32_t tempTextureB,
                                     int tempWidth,
-                                    int tempHeight) const;
+                                    int tempHeight, float opacity) const;
     void clearShaderPassTextures() const;
     bool ensureShaderPassTextures(int width, int height) const;
 

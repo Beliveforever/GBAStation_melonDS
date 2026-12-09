@@ -1479,12 +1479,12 @@ void DrawNdsMultiPassRectangle(u32 texIdx,
     u32 tempTextureA,
     u32 tempTextureB,
     u32 tempWidth,
-    u32 tempHeight)
+    u32 tempHeight,float opacity)
 {
     passCount = std::clamp(passCount, 0, 4);
     if (passCount < 2 || !passes || tempTextureA == 0 || tempTextureB == 0 || tempWidth == 0 || tempHeight == 0)
     {
-        DrawRectangle(texIdx, p0, p1, p2, p3, subPosition, subSize);
+        DrawRectangle(texIdx, p0, p1, p2, p3, subPosition, subSize,{1,1,1,opacity});
         return;
     }
 
@@ -1502,12 +1502,13 @@ void DrawNdsMultiPassRectangle(u32 texIdx,
             q2 = TransformPoint(q2);
             q3 = TransformPoint(q3);
         }
+        const auto alpha=static_cast<u8>(applyTransform?255*opacity:255);
         const u32 indexOffset = CurClientIndex;
         assert(CurClientVertex + 4 <= MaxVertices);
-        VertexDataClient[CurClientVertex + 0] = {q0.X, q0.Y, uvMin.X, uvMin.Y, 255, 255, 255, 255, 1.0f, 1.0f};
-        VertexDataClient[CurClientVertex + 1] = {q1.X, q1.Y, uvMax.X, uvMin.Y, 255, 255, 255, 255, 1.0f, 1.0f};
-        VertexDataClient[CurClientVertex + 2] = {q2.X, q2.Y, uvMin.X, uvMax.Y, 255, 255, 255, 255, 1.0f, 1.0f};
-        VertexDataClient[CurClientVertex + 3] = {q3.X, q3.Y, uvMax.X, uvMax.Y, 255, 255, 255, 255, 1.0f, 1.0f};
+        VertexDataClient[CurClientVertex + 0] = {q0.X, q0.Y, uvMin.X, uvMin.Y, 255, 255, 255, alpha, 1.0f, 1.0f};
+        VertexDataClient[CurClientVertex + 1] = {q1.X, q1.Y, uvMax.X, uvMin.Y, 255, 255, 255, alpha, 1.0f, 1.0f};
+        VertexDataClient[CurClientVertex + 2] = {q2.X, q2.Y, uvMin.X, uvMax.Y, 255, 255, 255, alpha, 1.0f, 1.0f};
+        VertexDataClient[CurClientVertex + 3] = {q3.X, q3.Y, uvMax.X, uvMax.Y, 255, 255, 255, alpha, 1.0f, 1.0f};
         assert(CurClientIndex + 6 <= MaxIndices);
         IndexDataClient[CurClientIndex + 0] = CurClientVertex;
         IndexDataClient[CurClientIndex + 1] = CurClientVertex + 2;

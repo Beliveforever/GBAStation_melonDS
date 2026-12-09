@@ -69,10 +69,24 @@ endforeach()
 target_include_directories(NDS11 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${stub}/include" "${GBAS}/src" "${GBAS}/external" "${sw}")
 target_compile_definitions(NDS11 PRIVATE GBAS_CORE11)
 target_link_libraries(NDS11 PRIVATE session core deko3d nx)
+option(WOPLAY_MODULE "Build the WoPlay melonDS module" OFF)
+if(WOPLAY_MODULE)
+  add_subdirectory("${GBAS}/../GBAStationEX/tools/cores/native" native EXCLUDE_FROM_ALL)
+  target_compile_definitions(NDS11 PRIVATE WOPLAY_MODULE)
+  add_dependencies(NDS11 tico_menu)
+  target_link_libraries(NDS11 PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/native/tico-menu.o" woplay_native expat zstd z)
+endif()
+set(nro_version "1.1")
+if(WOPLAY_MODULE)
+  set(module_manifest "${GBAS}/gbastation/module.json")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${module_manifest}")
+  file(READ "${module_manifest}" module_json)
+  string(JSON nro_version GET "${module_json}" version)
+endif()
 add_custom_target(ui_shaders DEPENDS ${uiShaders})
 add_dependencies(NDS11 ui_shaders)
 add_custom_target(nro ALL
-  COMMAND "${NACP}" --create "GBAStation NDS 1.1" "GBAStation" "1.1" "${CMAKE_BINARY_DIR}/NDS11.nacp"
+  COMMAND "${NACP}" --create "$<IF:$<BOOL:${WOPLAY_MODULE}>,WoPlay melonDS,GBAStation NDS 1.1>" "$<IF:$<BOOL:${WOPLAY_MODULE}>,WoPlay,GBAStation>" "${nro_version}" "${CMAKE_BINARY_DIR}/NDS11.nacp"
   COMMAND "${NRO}" "$<TARGET_FILE:NDS11>" "${CMAKE_BINARY_DIR}/GBAStationNDS11.nro"
     "--nacp=${CMAKE_BINARY_DIR}/NDS11.nacp" "--icon=${GBAS}/icon/melon_switch.jpg" "--romfsdir=${romfs}"
   DEPENDS NDS11 VERBATIM)

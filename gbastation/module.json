@@ -1,0 +1,53 @@
+{
+  "id": "melonds",
+  "name": "melonDS",
+  "version": "1.0.5",
+  "nro": "woplay-melonds.nro",
+  "settings": "../../config/cores/melonds/settings.json",
+  "system_dir": "melonds",
+  "displayPresetOptions": [
+    "ndsScreenLayout",
+    "ndsScreenOrientation",
+    "ndsScreenGap",
+    "ndsIntegerScale",
+    "ndsTopOpacity",
+    "ndsTopScale",
+    "ndsTopAspect",
+    "ndsTopOffsetX",
+    "ndsTopOffsetY",
+    "ndsBottomOpacity",
+    "ndsBottomScale",
+    "ndsBottomAspect",
+    "ndsBottomOffsetX",
+    "ndsBottomOffsetY",
+    "overlayEnabled",
+    "overlayPath",
+    "display.filter",
+    "display.shader.enabled",
+    "display.shader.ndsType"
+  ],
+  "systems": [
+    {
+      "slug": "nds",
+      "title": "Nintendo DS",
+      "short_title": "NDS",
+      "extensions": [
+        ".nds"
+      ]
+    }
+  ],
+  "hostSessionVersion": 1,
+  "profileStorageVersion": 1,
+  "stateExtensions": [
+    ".ss0",
+    ".ss1",
+    ".ss2",
+    ".ss3",
+    ".ss4",
+    ".ss5",
+    ".ss6",
+    ".ss7",
+    ".ss8",
+    ".ss9"
+  ]
+}

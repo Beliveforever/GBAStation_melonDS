@@ -6,6 +6,10 @@
 #include <cstdint>
 #include <cstring>
 #include <fstream>
+#include <filesystem>
+#ifdef WOPLAY_MODULE
+#include "native_game.h"
+#endif
 #include <limits>
 #include <string>
 #include <vector>
@@ -98,6 +102,11 @@ bool getFileSize(std::ifstream& file, std::uint64_t& size)
 
 std::string findUsrCheatDat()
 {
+#ifdef WOPLAY_MODULE
+    const auto database = std::filesystem::u8path(wo_system_dir()) / "usrcheat.dat";
+    if (std::ifstream(database, std::ios::binary))
+        return database.u8string();
+#endif
     const char* candidates[] = {
         "sdmc:/GBAStation/cheats/usrcheat.dat",
         "/GBAStation/cheats/usrcheat.dat",
@@ -270,7 +279,7 @@ bool parseCheatsAtOffset(std::ifstream& file,
 bool readRomIdentity(const std::string& romPath, std::uint32_t& gameCode, std::uint32_t& checksum)
 {
     std::array<std::uint8_t, 512> header {};
-    std::ifstream rom(romPath, std::ios::binary);
+    std::ifstream rom(std::filesystem::u8path(romPath), std::ios::binary);
     if (!rom)
         return false;
     rom.read(reinterpret_cast<char*>(header.data()), static_cast<std::streamsize>(header.size()));
@@ -306,7 +315,7 @@ NdsCheatLoadResult LoadUsrCheatDatForRom(const std::string& romPath)
         return result;
     }
 
-    std::ifstream file(result.sourcePath, std::ios::binary);
+    std::ifstream file(std::filesystem::u8path(result.sourcePath), std::ios::binary);
     std::uint64_t fileSize = 0;
     std::array<std::uint8_t, 16> header {};
     if (!file ||

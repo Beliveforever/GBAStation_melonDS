@@ -1,0 +1,981 @@
+{
+  "core_id": "melonds",
+  "display_name": "melonDS",
+  "tabs": [
+    {
+      "name": "双屏显示",
+      "pausePage": "display",
+      "sections": [
+        {
+          "title": "双屏显示",
+          "options": [
+            {
+              "key": "ndsScreenLayout",
+              "type": "enum",
+              "label": "双屏布局",
+              "default": "priority_top",
+              "choices": [
+                {
+                  "value": "priority_top",
+                  "label": "上屏优先"
+                },
+                {
+                  "value": "priority_bottom",
+                  "label": "下屏优先"
+                },
+                {
+                  "value": "vertical",
+                  "label": "上下排列"
+                },
+                {
+                  "value": "horizontal",
+                  "label": "左右排列"
+                },
+                {
+                  "value": "hybrid",
+                  "label": "混合"
+                },
+                {
+                  "value": "top",
+                  "label": "仅上屏"
+                },
+                {
+                  "value": "bottom",
+                  "label": "仅下屏"
+                },
+                {
+                  "value": "custom",
+                  "label": "自定义双屏"
+                }
+              ]
+            },
+            {
+              "key": "ndsScreenOrientation",
+              "type": "enum",
+              "label": "屏幕方向",
+              "default": "0",
+              "choices": [
+                {
+                  "value": "0",
+                  "label": "0°"
+                },
+                {
+                  "value": "90",
+                  "label": "90°"
+                },
+                {
+                  "value": "180",
+                  "label": "180°"
+                },
+                {
+                  "value": "270",
+                  "label": "270°"
+                }
+              ]
+            },
+            {
+              "key": "ndsScreenGap",
+              "label": "屏幕间距",
+              "type": "int",
+              "default": 0,
+              "min": -256,
+              "max": 256,
+              "step": 1
+            },
+            {
+              "key": "ndsIntegerScale",
+              "type": "enum",
+              "label": "整数缩放",
+              "default": "1",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "core.melonds_render_scale",
+              "label": "3D 渲染倍率",
+              "type": "int",
+              "default": 1,
+              "min": 1,
+              "max": 10,
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "上屏自定义布局",
+          "options": [
+            {
+              "key": "ndsTopScale",
+              "label": "缩放",
+              "type": "float",
+              "default": 1,
+              "min": 0.25,
+              "max": 10,
+              "step": 0.05,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              }
+            },
+            {
+              "key": "ndsTopAspect",
+              "label": "宽高比倍率",
+              "type": "float",
+              "default": 1,
+              "min": 0.25,
+              "max": 4,
+              "step": 0.05,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              }
+            },
+            {
+              "key": "ndsTopOffsetX",
+              "label": "水平偏移",
+              "type": "int",
+              "default": 0,
+              "min": -1024,
+              "max": 1024,
+              "step": 1,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              }
+            },
+            {
+              "key": "ndsTopOffsetY",
+              "label": "垂直偏移",
+              "type": "int",
+              "default": 0,
+              "min": -1024,
+              "max": 1024,
+              "step": 1,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              }
+            },
+            {
+              "key": "ndsTopOpacity",
+              "label": "上屏不透明度（%）",
+              "type": "int",
+              "default": 100,
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              }
+            }
+          ]
+        },
+        {
+          "title": "下屏自定义布局",
+          "options": [
+            {
+              "key": "ndsBottomScale",
+              "label": "缩放",
+              "type": "float",
+              "default": 1,
+              "min": 0.25,
+              "max": 10,
+              "step": 0.05,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              }
+            },
+            {
+              "key": "ndsBottomAspect",
+              "label": "宽高比倍率",
+              "type": "float",
+              "default": 1,
+              "min": 0.25,
+              "max": 4,
+              "step": 0.05,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              }
+            },
+            {
+              "key": "ndsBottomOffsetX",
+              "label": "水平偏移",
+              "type": "int",
+              "default": 0,
+              "min": -1024,
+              "max": 1024,
+              "step": 1,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              }
+            },
+            {
+              "key": "ndsBottomOffsetY",
+              "label": "垂直偏移",
+              "type": "int",
+              "default": 0,
+              "min": -1024,
+              "max": 1024,
+              "step": 1,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              }
+            },
+            {
+              "key": "ndsBottomOpacity",
+              "label": "下屏不透明度（%）",
+              "type": "int",
+              "default": 100,
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              }
+            }
+          ]
+        },
+        {
+          "title": "遮罩",
+          "options": [
+            {
+              "key": "overlayEnabled",
+              "label": "启用遮罩",
+              "type": "bool",
+              "default": false
+            },
+            {
+              "key": "overlayPath",
+              "label": "遮罩 PNG 路径",
+              "type": "string",
+              "default": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "模拟设置",
+      "sections": [
+        {
+          "title": "模拟设置",
+          "options": [
+            {
+              "key": "core.melonds_jit_enabled",
+              "type": "enum",
+              "label": "JIT 动态重编译",
+              "default": "1",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "core.melonds_jit_block_size",
+              "label": "JIT 块大小",
+              "type": "int",
+              "default": 32,
+              "min": 1,
+              "max": 32,
+              "step": 1
+            },
+            {
+              "key": "core.melonds_jit_branch",
+              "type": "enum",
+              "label": "JIT 分支优化",
+              "default": "1",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "core.melonds_jit_literal",
+              "type": "enum",
+              "label": "JIT 常量优化",
+              "default": "1",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "core.melonds_jit_fast_memory",
+              "type": "enum",
+              "label": "JIT 快速内存",
+              "default": "1",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "core.melonds_direct_boot",
+              "type": "enum",
+              "label": "直接启动游戏",
+              "default": "1",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "core.melonds_firmware_language",
+              "type": "enum",
+              "label": "固件语言",
+              "default": "-1",
+              "choices": [
+                {
+                  "value": "-1",
+                  "label": "跟随固件"
+                },
+                {
+                  "value": "0",
+                  "label": "日本語"
+                },
+                {
+                  "value": "1",
+                  "label": "English"
+                },
+                {
+                  "value": "2",
+                  "label": "Français"
+                },
+                {
+                  "value": "3",
+                  "label": "Deutsch"
+                },
+                {
+                  "value": "4",
+                  "label": "Italiano"
+                },
+                {
+                  "value": "5",
+                  "label": "Español"
+                },
+                {
+                  "value": "6",
+                  "label": "中文"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "图像与声音",
+      "hostPlatforms": [
+        "switch"
+      ],
+      "sections": [
+        {
+          "title": "画面",
+          "options": [
+            {
+              "key": "display.filter",
+              "label": "采样方式",
+              "type": "enum",
+              "default": "nearest",
+              "choices": [
+                {
+                  "value": "nearest",
+                  "label": "最近邻"
+                },
+                {
+                  "value": "linear",
+                  "label": "线性"
+                }
+              ]
+            },
+            {
+              "key": "display.shader.enabled",
+              "label": "启用着色器",
+              "type": "enum",
+              "default": "0",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "display.shader.ndsType",
+              "label": "着色器预设",
+              "type": "string",
+              "default": "RetroArch_dot",
+              "max_length": 1024
+            },
+            {
+              "key": "display.showFps",
+              "label": "显示帧率",
+              "type": "enum",
+              "default": "0",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "display.showFfOverlay",
+              "label": "显示快进提示",
+              "type": "enum",
+              "default": "1",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "快进",
+          "options": [
+            {
+              "key": "fastforward.enabled",
+              "label": "启用快进",
+              "type": "enum",
+              "default": "1",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "fastforward.mode",
+              "label": "快进操作",
+              "type": "enum",
+              "default": "hold",
+              "choices": [
+                {
+                  "value": "hold",
+                  "label": "按住"
+                },
+                {
+                  "value": "toggle",
+                  "label": "切换"
+                }
+              ]
+            },
+            {
+              "key": "fastforward.multiplier",
+              "label": "速度倍率",
+              "type": "float",
+              "default": 4,
+              "min": 0.1,
+              "max": 5,
+              "step": 0.1
+            },
+            {
+              "key": "fastforward.mute",
+              "label": "快进静音",
+              "type": "enum",
+              "default": "1",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "fastforward.normal_speed_audio",
+              "label": "快进时保持音频原速",
+              "type": "enum",
+              "default": "0",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "存档与外设",
+      "hostPlatforms": [
+        "switch"
+      ],
+      "sections": [
+        {
+          "title": "自动存档",
+          "options": [
+            {
+              "key": "save.autoLoadState0",
+              "label": "启动读取档位（0 关闭）",
+              "type": "int",
+              "default": 0,
+              "min": 0,
+              "max": 10,
+              "step": 1
+            },
+            {
+              "key": "save.autoSaveState",
+              "label": "定时存档档位（0 关闭）",
+              "type": "int",
+              "default": 0,
+              "min": 0,
+              "max": 10,
+              "step": 1
+            },
+            {
+              "key": "save.autoSaveOnExit",
+              "label": "退出存档档位（0 关闭）",
+              "type": "int",
+              "default": 0,
+              "min": 0,
+              "max": 10,
+              "step": 1
+            },
+            {
+              "key": "save.autoSaveInterval",
+              "label": "自动存档间隔（秒）",
+              "type": "int",
+              "default": 0,
+              "min": 0,
+              "max": 86400,
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "DLDI",
+          "options": [
+            {
+              "key": "core.melonds_dldi_enabled",
+              "label": "启用 DLDI 存储",
+              "type": "enum",
+              "default": "0",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "core.melonds_dldi_path",
+              "label": "DLDI 镜像路径",
+              "type": "string",
+              "default": "",
+              "max_length": 1024
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "按键与快捷键",
+      "hostPlatforms": [
+        "switch"
+      ],
+      "sections": [
+        {
+          "title": "游戏按键",
+          "options": [
+            {
+              "key": "nds.handle.a",
+              "label": "A",
+              "type": "string",
+              "default": "PAD_A",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.handle.b",
+              "label": "B",
+              "type": "string",
+              "default": "PAD_B",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.handle.select",
+              "label": "SELECT",
+              "type": "string",
+              "default": "PAD_BACK",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.handle.start",
+              "label": "START",
+              "type": "string",
+              "default": "PAD_START",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.handle.right",
+              "label": "RIGHT",
+              "type": "string",
+              "default": "PAD_RIGHT|PAD_LEFTSTICKRIGHT",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.handle.left",
+              "label": "LEFT",
+              "type": "string",
+              "default": "PAD_LEFT|PAD_LEFTSTICKLEFT",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.handle.up",
+              "label": "UP",
+              "type": "string",
+              "default": "PAD_UP|PAD_LEFTSTICKUP",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.handle.down",
+              "label": "DOWN",
+              "type": "string",
+              "default": "PAD_DOWN|PAD_LEFTSTICKDOWN",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.handle.r",
+              "label": "R",
+              "type": "string",
+              "default": "PAD_RB",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.handle.l",
+              "label": "L",
+              "type": "string",
+              "default": "PAD_LB",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.handle.x",
+              "label": "X",
+              "type": "string",
+              "default": "PAD_X",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.handle.y",
+              "label": "Y",
+              "type": "string",
+              "default": "PAD_Y",
+              "max_length": 1024
+            }
+          ]
+        },
+        {
+          "title": "组合键",
+          "options": [
+            {
+              "key": "turbo.rate",
+              "label": "连发频率",
+              "type": "int",
+              "default": 10,
+              "min": 1,
+              "max": 30,
+              "step": 1
+            },
+            {
+              "key": "nds.handle.fastforward",
+              "label": "快进",
+              "type": "string",
+              "default": "PAD_LSB",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.handle.a_turbo",
+              "label": "A 连发",
+              "type": "string",
+              "default": "none",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.handle.b_turbo",
+              "label": "B 连发",
+              "type": "string",
+              "default": "none",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.hotkey.menu.pad",
+              "label": "打开菜单",
+              "type": "string",
+              "default": "PAD_LT+PAD_RT",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.hotkey.quicksave.pad",
+              "label": "快速存档",
+              "type": "string",
+              "default": "none",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.hotkey.quickload.pad",
+              "label": "快速读档",
+              "type": "string",
+              "default": "none",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.hotkey.screenshot.pad",
+              "label": "截图",
+              "type": "string",
+              "default": "none",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.hotkey.mute.pad",
+              "label": "静音",
+              "type": "string",
+              "default": "none",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.hotkey.pause.pad",
+              "label": "暂停",
+              "type": "string",
+              "default": "none",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.hotkey.pointer_mode.pad",
+              "label": "切换触笔模式",
+              "type": "string",
+              "default": "none",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.hotkey.pointer_click.pad",
+              "label": "触笔按下",
+              "type": "string",
+              "default": "PAD_RT",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.hotkey.swap_screens.pad",
+              "label": "交换上下屏",
+              "type": "string",
+              "default": "none",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.hotkey.mic_blow.pad",
+              "label": "麦克风吹气",
+              "type": "string",
+              "default": "none",
+              "max_length": 1024
+            },
+            {
+              "key": "nds.pointer.touch",
+              "label": "触摸",
+              "type": "string",
+              "default": "none",
+              "max_length": 1024
+            }
+          ]
+        }
+      ],
+      "pausePage": "controls"
+    },
+    {
+      "name": "按键与快捷键",
+      "hostPlatforms": [
+        "windows"
+      ],
+      "pausePage": "controls",
+      "sections": [
+        {
+          "title": "操作键",
+          "options": [
+            {
+              "key": "desktop.input.a",
+              "label": "A",
+              "type": "binding",
+              "default": "A|Key:X"
+            },
+            {
+              "key": "desktop.input.b",
+              "label": "B",
+              "type": "binding",
+              "default": "B|Key:Z"
+            },
+            {
+              "key": "desktop.input.select",
+              "label": "Select",
+              "type": "binding",
+              "default": "Minus|Key:RightShift"
+            },
+            {
+              "key": "desktop.input.start",
+              "label": "Start",
+              "type": "binding",
+              "default": "Plus|Key:Enter"
+            },
+            {
+              "key": "desktop.input.right",
+              "label": "右",
+              "type": "binding",
+              "default": "Right|LStickRight|Key:RightArrow"
+            },
+            {
+              "key": "desktop.input.left",
+              "label": "左",
+              "type": "binding",
+              "default": "Left|LStickLeft|Key:LeftArrow"
+            },
+            {
+              "key": "desktop.input.up",
+              "label": "上",
+              "type": "binding",
+              "default": "Up|LStickUp|Key:UpArrow"
+            },
+            {
+              "key": "desktop.input.down",
+              "label": "下",
+              "type": "binding",
+              "default": "Down|LStickDown|Key:DownArrow"
+            },
+            {
+              "key": "desktop.input.r",
+              "label": "R",
+              "type": "binding",
+              "default": "R|Key:W"
+            },
+            {
+              "key": "desktop.input.l",
+              "label": "L",
+              "type": "binding",
+              "default": "L|Key:Q"
+            },
+            {
+              "key": "desktop.input.x",
+              "label": "X",
+              "type": "binding",
+              "default": "X|Key:S"
+            },
+            {
+              "key": "desktop.input.y",
+              "label": "Y",
+              "type": "binding",
+              "default": "Y|Key:A"
+            }
+          ]
+        },
+        {
+          "title": "快捷键",
+          "options": [
+            {
+              "key": "desktop.input.menu",
+              "label": "游戏菜单",
+              "type": "binding",
+              "default": "ZR+ZL|Key:F2"
+            },
+            {
+              "key": "desktop.input.save",
+              "label": "快速存档",
+              "type": "binding",
+              "default": "Key:F5"
+            },
+            {
+              "key": "desktop.input.load",
+              "label": "快速读档",
+              "type": "binding",
+              "default": "Key:F8"
+            },
+            {
+              "key": "desktop.input.lid",
+              "label": "开合屏幕",
+              "type": "binding",
+              "default": "Key:L"
+            },
+            {
+              "key": "desktop.input.microphone",
+              "label": "麦克风",
+              "type": "binding",
+              "default": "Key:M"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

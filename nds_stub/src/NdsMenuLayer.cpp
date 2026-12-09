@@ -1,3 +1,7 @@
+#ifdef WOPLAY_MODULE
+#include "tico_glass.h"
+#include "native_game.h"
+#endif
 #include "fulldex/Presentation.h"
 #include "nds_stub/NdsMenuLayer.hpp"
 
@@ -19,6 +23,17 @@
 #include "nds_stub/ui/UiComponents.hpp"
 
 namespace beiklive::nds_stub {
+#ifdef WOPLAY_MODULE
+void NdsMenuLayer::setScreenPreviews(const std::vector<std::uint8_t>& rgba,int width,int height) {
+    screenPreviews_.clear();
+    if(width<1 || height<2 || rgba.size()<size_t(width)*height*4)return;
+    screenPreviews_.resize(256*384);
+    for(int y=0;y<384;++y)for(int x=0;x<256;++x) {
+        const auto* pixel=&rgba[((y*height/384)*width+x*width/256)*4];
+        screenPreviews_[y*256+x]=(uint32_t(pixel[0])<<16)|(uint32_t(pixel[1])<<8)|pixel[2];
+    }
+}
+#endif
 
 using namespace ui;
 
@@ -48,13 +63,13 @@ constexpr int kScreenGapMin = -256;
 constexpr int kScreenGapMax = 256;
 constexpr float kCustomScaleDefault = 1.0f;
 constexpr float kCustomScaleStep = 0.1f;
-constexpr float kCustomScaleMin = 1.0f;
+constexpr float kCustomScaleMin = 0.25f;
 constexpr float kCustomScaleMax = 10.0f;
 constexpr float kCustomOffsetDefault = 0.0f;
 constexpr float kCustomOffsetStep = 1.0f;
 constexpr float kCustomOffsetMin = -1024.0f;
 constexpr float kCustomOffsetMax = 1024.0f;
-constexpr int kCustomLayoutControlCount = 6;
+constexpr int kCustomLayoutControlCount = 8;
 constexpr int kOverlayControlCount = 2;
 constexpr int kShaderBaseControlCount = 2;
 constexpr float kShaderParamRowH = 50.0f;
@@ -66,7 +81,11 @@ constexpr float kShaderListHeaderH = 78.0f;
 constexpr float kShaderListFooterH = 54.0f;
 constexpr float kShaderListPadTop = 30.0f;
 constexpr float kShaderListPadBottom = 14.0f;
+#ifdef WOPLAY_MODULE
+constexpr const char* kOverlayRoot = "sdmc:/WoPlay/overlays";
+#else
 constexpr const char* kOverlayRoot = "sdmc:/GBAStation/overlays";
+#endif
 bool isDirectionUp(std::uint64_t buttons)
 {
     return (buttons & HidNpadButton_AnyUp) != 0;
@@ -683,6 +702,10 @@ void NdsMenuLayer::beginPanelAnimation(bool opening)
 
 void NdsMenuLayer::open()
 {
+#ifdef WOPLAY_MODULE
+    m_visible = true;
+    return;
+#endif
     if (m_visible && !m_panelAnimating)
         return;
     releaseStatePreviewTexture();
@@ -710,8 +733,22 @@ void NdsMenuLayer::open()
     beginPanelAnimation(true);
 }
 
+#ifdef WOPLAY_MODULE
+void NdsMenuLayer::releaseModuleMenu()
+{
+    close();
+    if (m_sharedMenuTexture) Gfx::TextureDelete(m_sharedMenuTexture);
+    m_sharedMenuTexture = 0;
+}
+#endif
+
 void NdsMenuLayer::close()
 {
+#ifdef WOPLAY_MODULE
+    if (m_visible) wo_glass_end();
+    m_visible = false;
+    return;
+#endif
     if (!m_visible && !m_panelAnimating && !m_customLayoutEditorVisible &&
         !m_overlaySidebarVisible && !m_shaderSidebarVisible && !m_filePickerVisible)
         return;
@@ -1301,27 +1338,32 @@ bool NdsMenuLayer::cycleCustomLayoutSetting(int direction)
                                                            kCustomOffsetMin,
                                                            kCustomOffsetMax);
         return true;
-    case 3:
+    case 4:
         m_display.customLayout.bottomScale = stepFloatValue(m_display.customLayout.bottomScale,
                                                             direction,
                                                             kCustomScaleStep,
                                                             kCustomScaleMin,
                                                             kCustomScaleMax);
         return true;
-    case 4:
+    case 5:
         m_display.customLayout.bottomOffsetX = stepFloatValue(m_display.customLayout.bottomOffsetX,
                                                               direction,
                                                               kCustomOffsetStep,
                                                               kCustomOffsetMin,
                                                               kCustomOffsetMax);
         return true;
-    case 5:
+    case 6:
         m_display.customLayout.bottomOffsetY = stepFloatValue(m_display.customLayout.bottomOffsetY,
                                                               direction,
                                                               kCustomOffsetStep,
                                                               kCustomOffsetMin,
                                                               kCustomOffsetMax);
         return true;
+    case 3: case 7: {
+        auto& aspect = m_customLayoutFocus == 3 ? m_display.customLayout.topAspect : m_display.customLayout.bottomAspect;
+        aspect = stepFloatValue(aspect,direction,0.05f,0.25f,4.0f);
+        return true;
+    }
     default:
         return false;
     }
@@ -1341,9 +1383,11 @@ bool NdsMenuLayer::resetCustomLayoutSetting()
     case 0: return resetFloat(m_display.customLayout.topScale, kCustomScaleDefault);
     case 1: return resetFloat(m_display.customLayout.topOffsetX, kCustomOffsetDefault);
     case 2: return resetFloat(m_display.customLayout.topOffsetY, kCustomOffsetDefault);
-    case 3: return resetFloat(m_display.customLayout.bottomScale, kCustomScaleDefault);
-    case 4: return resetFloat(m_display.customLayout.bottomOffsetX, kCustomOffsetDefault);
-    case 5: return resetFloat(m_display.customLayout.bottomOffsetY, kCustomOffsetDefault);
+    case 4: return resetFloat(m_display.customLayout.bottomScale, kCustomScaleDefault);
+    case 5: return resetFloat(m_display.customLayout.bottomOffsetX, kCustomOffsetDefault);
+    case 6: return resetFloat(m_display.customLayout.bottomOffsetY, kCustomOffsetDefault);
+    case 3: return resetFloat(m_display.customLayout.topAspect,1.0f);
+    case 7: return resetFloat(m_display.customLayout.bottomAspect,1.0f);
     default: return false;
     }
 }
@@ -1628,6 +1672,48 @@ void NdsMenuLayer::closeSyncResultDialog()
 
 NdsMenuResult NdsMenuLayer::update(std::uint64_t buttonsDown, std::uint64_t buttonsHeld)
 {
+#ifdef WOPLAY_MODULE
+    if (!m_visible) return {};
+    WoPauseFrame frame{};
+    if(!screenPreviews_.empty()) {
+        frame.ndsScreens[0]=screenPreviews_.data();
+        frame.ndsScreens[1]=screenPreviews_.data()+256*192;
+    }
+    frame.manualSlots = m_slots.size();
+    for (unsigned i = 0; i < frame.manualSlots; ++i)
+        if (m_slots[i].loadable) frame.occupied |= 1u << i;
+    std::vector<WoMenuItem> codes;
+    for (size_t i = 0; i < m_cheats.size(); ++i) {
+        const auto& cheat = m_cheats[i];
+        if (cheat.type == NdsCheatItem::Type::Code)
+            codes.push_back({cheat.name.c_str(), cheat.enabled, int(i)});
+    }
+    frame.hasCheats = !codes.empty();
+    frame.cheats = codes.data();
+    frame.cheatCount = codes.size();
+    const auto* pixels = wo_glass_frame(&frame);
+    if (!pixels) { close(); return {}; }
+    if (!m_sharedMenuTexture)
+        m_sharedMenuTexture = Gfx::TextureCreate(960, 540, DkImageFormat_RGBA8_Unorm);
+    Gfx::TextureUpload(m_sharedMenuTexture, 0, 0, 960, 540, const_cast<uint8_t*>(pixels), 960 * 4);
+    switch (frame.action) {
+        case WoResume: close(); break;
+        case WoExit: return {NdsMenuAction::ExitGame};
+        case WoReset: case WoRestart: return {NdsMenuAction::ResetGame};
+        case WoSave: return {NdsMenuAction::SaveState, frame.index - 1};
+        case WoLoad: return {NdsMenuAction::LoadState, frame.index - 1};
+        case WoCheat: {
+            auto& item = m_cheats.at(frame.index);
+            item.enabled = !item.enabled;
+            if (item.enabled && item.versionGroup >= 0)
+                for (auto& other : m_cheats)
+                    if (other.versionGroup != item.versionGroup) other.enabled = false;
+            return {NdsMenuAction::CheatSettingsChanged};
+        }
+    }
+    if (frame.changed) return {NdsMenuAction::ReloadModuleSettings};
+    return {};
+#endif
     if (!active())
         return {};
 
@@ -2281,6 +2367,11 @@ NdsMenuResult NdsMenuLayer::update(std::uint64_t buttonsDown, std::uint64_t butt
 
 void NdsMenuLayer::draw() const
 {
+#ifdef WOPLAY_MODULE
+    if (m_visible && m_sharedMenuTexture)
+        Gfx::DrawRectangle(m_sharedMenuTexture, {0,0}, {1280,720}, {0,0}, {960,540}, {1,1,1,1});
+    return;
+#endif
     auto drawToastIfNeeded = [&]() {
         if (m_toastMessage.empty() || m_toastStartTick == 0)
             return;

@@ -1525,8 +1525,8 @@ void drawCustomLayoutSidebar(const NdsCustomLayoutSettings& settings,
     const float hintY = headerY + 38.0f;
     const float topSectionY = portrait ? 158.0f : 116.0f;
     const float topRowY = topSectionY + 42.0f;
-    const float rowGap = portrait ? 74.0f : 65.0f;
-    const float bottomSectionY = topRowY + rowGap * 3.0f + (portrait ? 60.0f : 26.0f);
+    const float rowGap = portrait ? 68.0f : 54.0f;
+    const float bottomSectionY = topRowY + rowGap * 4.0f + (portrait ? 36.0f : 8.0f);
     const float bottomRowY = bottomSectionY + 42.0f;
 
     drawRect({0.0f, 0.0f}, {kScreenW, kScreenH}, {0.0f, 0.0f, 0.0f, 0.22f * opacity}, true);
@@ -1549,11 +1549,13 @@ void drawCustomLayoutSidebar(const NdsCustomLayoutSettings& settings,
     drawFloatAdjusterRow({panelX + 29.0f, topRowY}, rowW, NDS_L("缩放"), settings.topScale, "", 1.0f, 0.1f, focusedRow == 0, opacity, 1);
     drawFloatAdjusterRow({panelX + 29.0f, topRowY + rowGap}, rowW, NDS_L("X偏移"), settings.topOffsetX, "px", 0.0f, 1.0f, focusedRow == 1, opacity, 0);
     drawFloatAdjusterRow({panelX + 29.0f, topRowY + rowGap * 2.0f}, rowW, NDS_L("Y偏移"), settings.topOffsetY, "px", 0.0f, 1.0f, focusedRow == 2, opacity, 0);
+    drawFloatAdjusterRow({panelX + 29.0f, topRowY + rowGap * 3.0f}, rowW, NDS_L("宽高比倍率"), settings.topAspect, "", 1.0f, 0.05f, focusedRow == 3, opacity, 2);
 
     section(bottomSectionY, NDS_L("下屏布局"));
-    drawFloatAdjusterRow({panelX + 29.0f, bottomRowY}, rowW, NDS_L("缩放"), settings.bottomScale, "", 1.0f, 0.1f, focusedRow == 3, opacity, 1);
-    drawFloatAdjusterRow({panelX + 29.0f, bottomRowY + rowGap}, rowW, NDS_L("X偏移"), settings.bottomOffsetX, "px", 0.0f, 1.0f, focusedRow == 4, opacity, 0);
-    drawFloatAdjusterRow({panelX + 29.0f, bottomRowY + rowGap * 2.0f}, rowW, NDS_L("Y偏移"), settings.bottomOffsetY, "px", 0.0f, 1.0f, focusedRow == 5, opacity, 0);
+    drawFloatAdjusterRow({panelX + 29.0f, bottomRowY}, rowW, NDS_L("缩放"), settings.bottomScale, "", 1.0f, 0.1f, focusedRow == 4, opacity, 1);
+    drawFloatAdjusterRow({panelX + 29.0f, bottomRowY + rowGap}, rowW, NDS_L("X偏移"), settings.bottomOffsetX, "px", 0.0f, 1.0f, focusedRow == 5, opacity, 0);
+    drawFloatAdjusterRow({panelX + 29.0f, bottomRowY + rowGap * 2.0f}, rowW, NDS_L("Y偏移"), settings.bottomOffsetY, "px", 0.0f, 1.0f, focusedRow == 6, opacity, 0);
+    drawFloatAdjusterRow({panelX + 29.0f, bottomRowY + rowGap * 3.0f}, rowW, NDS_L("宽高比倍率"), settings.bottomAspect, "", 1.0f, 0.05f, focusedRow == 7, opacity, 2);
 }
 
 void drawOverlaySidebar(const NdsDisplaySettings& display,

@@ -250,7 +250,7 @@ void DrawNdsMultiPassRectangle(u32 texIdx,
     u32 tempTextureA,
     u32 tempTextureB,
     u32 tempWidth,
-    u32 tempHeight);
+    u32 tempHeight,float opacity);
 
 enum
 {

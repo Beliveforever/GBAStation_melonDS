@@ -1,4 +1,7 @@
 #include "Session.h"
+#ifdef WOPLAY_NDS_LAN
+#include "Wireless.h"
+#endif
 #include "Args.h"
 #include "NDS.h"
 #include "GPU2D_Soft.h"
@@ -62,7 +65,7 @@ struct Blob {
 };
 bool readFile(const std::string &path, Blob &out, size_t maximum, bool allowEmpty = false) {
     std::error_code ec;
-    auto size = fs::file_size(path, ec);
+    auto size = fs::file_size(fs::u8path(path), ec);
     if (ec)
         return fail("stat " + path + ": " + ec.message());
     if (!size && allowEmpty) {
@@ -73,7 +76,11 @@ bool readFile(const std::string &path, Blob &out, size_t maximum, bool allowEmpt
     if (!size || size > maximum)
         return fail("invalid file size " + path + ": bytes=" + std::to_string(size) +
                     " maximum=" + std::to_string(maximum));
+#ifdef _WIN32
+    FILE *f = _wfopen(fs::u8path(path).c_str(), L"rb");
+#else
     FILE *f = std::fopen(path.c_str(), "rb");
+#endif
     if (!f)
         return fail("open " + path + ": " + std::strerror(errno));
     out.bytes = std::make_unique<std::uint8_t[]>(size);
@@ -87,7 +94,11 @@ bool readFile(const std::string &path, Blob &out, size_t maximum, bool allowEmpt
     return true;
 }
 bool writeFile(const std::string &path, const void *data, size_t size) {
+#ifdef _WIN32
+    FILE *f = _wfopen(fs::u8path(path).c_str(), L"wb");
+#else
     FILE *f = std::fopen(path.c_str(), "wb");
+#endif
     if (!f)
         return false;
     bool ok = std::fwrite(data, 1, size, f) == size;
@@ -134,16 +145,16 @@ void FlushSave() {
     if (!writeFile(tmp, console->GetNDSSave(), console->GetNDSSaveLength()))
         return;
     std::error_code ec;
-    if (fs::exists(savePath, ec)) {
-        fs::remove(bak, ec);
-        fs::rename(savePath, bak, ec);
+    if (fs::exists(fs::u8path(savePath), ec)) {
+        fs::remove(fs::u8path(bak), ec);
+        fs::rename(fs::u8path(savePath), fs::u8path(bak), ec);
         if (ec)
             return;
     }
-    fs::rename(tmp, savePath, ec);
+    fs::rename(fs::u8path(tmp), fs::u8path(savePath), ec);
     if (ec) {
-        if (fs::exists(bak))
-            fs::rename(bak, savePath, ec);
+        if (fs::exists(fs::u8path(bak)))
+            fs::rename(fs::u8path(bak), fs::u8path(savePath), ec);
         return;
     }
     saveDirty = false;
@@ -161,6 +172,9 @@ void Stop() {
     melonDS::WideGpuStop();
     console->Stop();
     console.reset();
+#ifdef WOPLAY_NDS_LAN
+    Wireless::shutdown();
+#endif
     melonDS::Wide = {};
     Microphone(nullptr, 0);
 }
@@ -179,6 +193,15 @@ bool Load(const Settings &cfg, const std::string &romPath, const std::string &sa
             return fail("invalid firmware size " + cfg.firmware + ": bytes=" + std::to_string(fw.size));
         args.Firmware = melonDS::Firmware(fw.bytes.get(), fw.size);
     }
+#ifdef WOPLAY_NDS_LAN
+    if(!cfg.wirelessIdentityDirectory.empty()) {
+        auto& header=args.Firmware.GetHeader();
+        if(header.WifiConfigLength<=args.Firmware.Length()-0x2c) {
+            header.MacAddr=Wireless::identity(cfg.wirelessIdentityDirectory);
+            header.UpdateChecksum();
+        }
+    }
+#endif
     if (cfg.language >= 0 && args.Firmware.GetUserDataOffset() + 512 <= args.Firmware.Length())
         for (auto &user : args.Firmware.GetUserData()) {
             user.Settings = (user.Settings & ~7u) | cfg.language;
@@ -194,10 +217,10 @@ bool Load(const Settings &cfg, const std::string &romPath, const std::string &sa
     if (!cfg.dldiImage.empty())
         cartArgs.SDCard = melonDS::FATStorageArgs{cfg.dldiImage, 0, false, std::nullopt};
     std::error_code ec;
-    bool hasSave = fs::exists(save, ec);
+    bool hasSave = fs::exists(fs::u8path(save), ec);
     if (ec) return fail("stat save " + save + ": " + ec.message());
-    if (!hasSave && fs::exists(save + ".bak", ec)) {
-        fs::rename(save + ".bak", save, ec);
+    if (!hasSave && fs::exists(fs::u8path(save + ".bak"), ec)) {
+        fs::rename(fs::u8path(save + ".bak"), fs::u8path(save), ec);
         if (ec)
             return fail("restore backup " + save + ": " + ec.message());
         hasSave = true;
@@ -221,10 +244,14 @@ bool Load(const Settings &cfg, const std::string &romPath, const std::string &sa
     console->SetNDSCart(std::move(cart));
     console->Reset();
     if (cfg.directBoot || console->NeedsDirectBoot())
-        console->SetupDirectBoot(fs::path(romPath).filename().string());
+        console->SetupDirectBoot(fs::u8path(romPath).filename().u8string());
     std::time_t now = std::time(nullptr);
     std::tm local{};
+#ifdef _WIN32
+    localtime_s(&local,&now);
+#else
     localtime_r(&now, &local);
+#endif
     console->RTC.SetDateTime(local.tm_year + 1900, local.tm_mon + 1, local.tm_mday, local.tm_hour,
                              local.tm_min, local.tm_sec);
     console->GPU.GPU3D.InterpolationEnabled = false;
@@ -273,6 +300,9 @@ bool Run() {
     if (!console || !console->IsRunning())
         return false;
     const auto begin = std::chrono::steady_clock::now();
+#ifdef WOPLAY_NDS_LAN
+    Wireless::poll();
+#endif
     console->RunFrame();
     if (++saveFrames >= 120) {
         FlushSave();

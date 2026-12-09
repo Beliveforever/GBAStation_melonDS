@@ -14,6 +14,7 @@ enum class NdsMenuAction {
     SaveState,
     LoadState,
     DeleteState,
+    ReloadModuleSettings,
     DisplaySettingsChanged,
     CustomLayoutChanged,
     CustomLayoutCommitted,
@@ -113,6 +114,9 @@ struct NdsCheatItem {
 
 class NdsMenuLayer {
 public:
+#ifdef WOPLAY_MODULE
+    void setScreenPreviews(const std::vector<std::uint8_t>& rgba,int width,int height);
+#endif
     enum class Item {
         Resume,
         SaveState,
@@ -154,6 +158,9 @@ public:
     std::vector<NdsMenuSound> consumeSounds();
 
 private:
+#ifdef WOPLAY_MODULE
+    std::vector<std::uint32_t> screenPreviews_;
+#endif
     enum class FocusScope {
         Tabs,
         Content,
@@ -214,6 +221,12 @@ private:
     void reopenDisplayContent(int focusedRow);
     void queueSound(NdsMenuSound sound);
 
+#ifdef WOPLAY_MODULE
+    std::uint32_t m_sharedMenuTexture = 0;
+public:
+    void releaseModuleMenu();
+private:
+#endif
     bool m_visible = false;
     int m_selected = 0;
     FocusScope m_focusScope = FocusScope::Tabs;

@@ -18,6 +18,9 @@ struct RectF {
 };
 
 struct NdsCustomLayoutSettings {
+    int topOpacity = 100, bottomOpacity = 100;
+    float topAspect = 1.0f;
+    float bottomAspect = 1.0f;
     float topScale = 1.0f;
     float topOffsetX = 0.0f;
     float topOffsetY = 0.0f;

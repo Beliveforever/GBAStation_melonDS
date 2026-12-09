@@ -1,3 +1,6 @@
+#ifdef WOPLAY_MODULE
+#include "native_game.h"
+#endif
 #include "fulldex/Presentation.h"
 #include "nds_stub/NdsDekoRuntime.hpp"
 
@@ -583,6 +586,29 @@ bool saveNdsSettingsToGameDb(const std::string& romPath,
                              const beiklive::nds_stub::NdsDisplaySettings& settings,
                              bool includeCustomLayout)
 {
+#ifdef WOPLAY_MODULE
+    const bool a = wo_save_option("ndsScreenLayout", layoutIdFromIndex(settings.layout), 0);
+    const bool b = wo_save_option("ndsScreenOrientation", orientationIdFromIndex(settings.orientation), 0);
+    const bool c = wo_save_option("ndsScreenGap", std::to_string(settings.screenGap).c_str(), 0);
+    const bool d = wo_save_option("ndsIntegerScale", settings.integerScale ? "1" : "0", 0);
+    bool saved = a && b && c && d;
+    const auto write = [&](const char* key, const std::string& value) {
+        if (value != wo_option(key,"")) saved = wo_save_option(key,value.c_str(),0) && saved;
+    };
+    write("overlayEnabled",settings.overlayEnabled ? "true" : "false");
+    write("overlayPath",settings.overlayPath);
+    if (includeCustomLayout) {
+        write("ndsTopScale",std::to_string(settings.customLayout.topScale));
+        write("ndsTopAspect",std::to_string(settings.customLayout.topAspect));
+        write("ndsTopOffsetX",std::to_string(static_cast<int>(settings.customLayout.topOffsetX)));
+        write("ndsTopOffsetY",std::to_string(static_cast<int>(settings.customLayout.topOffsetY)));
+        write("ndsBottomScale",std::to_string(settings.customLayout.bottomScale));
+        write("ndsBottomAspect",std::to_string(settings.customLayout.bottomAspect));
+        write("ndsBottomOffsetX",std::to_string(static_cast<int>(settings.customLayout.bottomOffsetX)));
+        write("ndsBottomOffsetY",std::to_string(static_cast<int>(settings.customLayout.bottomOffsetY)));
+    }
+    return saved;
+#endif
     const std::string normalizedRom = normalizePathForCompare(romPath);
     constexpr const char* paths[] = {
         "sdmc:/GBAStation/data/GameData_NDS.json",
@@ -1879,13 +1905,19 @@ public:
 
     std::string value(const std::string& key, const std::string& fallback) const
     {
+#ifdef WOPLAY_MODULE
+        if (const char* setting = wo_option(key.c_str(),nullptr)) return setting;
+#endif
         auto it = m_values.find(key);
         return it == m_values.end() || it->second.empty() ? fallback : it->second;
     }
 
     int intValue(const std::string& key, int fallback) const
     {
-        try { return std::stoi(value(key, std::to_string(fallback))); }
+        const auto setting = value(key, std::to_string(fallback));
+        if (setting == "true") return 1;
+        if (setting == "false") return 0;
+        try { return std::stoi(setting); }
         catch (...) { return fallback; }
     }
 
@@ -1903,6 +1935,9 @@ public:
 
     bool saveValue(const std::string& key, const std::string& type, const std::string& value)
     {
+#ifdef WOPLAY_MODULE
+        if (wo_option(key.c_str(), nullptr)) return wo_save_option(key.c_str(), value.c_str(), 0);
+#endif
         std::string path = m_loadedPath.empty() ? "sdmc:/GBAStation/config/config.cfg" : m_loadedPath;
         std::vector<std::string> lines;
         {
@@ -2000,10 +2035,10 @@ private:
         {"nds.handle.b", kNdsKeyB, "PAD_B"},
         {"nds.handle.select", kNdsKeySelect, "PAD_BACK"},
         {"nds.handle.start", kNdsKeyStart, "PAD_START"},
-        {"nds.handle.right", kNdsKeyRight, "PAD_RIGHT"},
-        {"nds.handle.left", kNdsKeyLeft, "PAD_LEFT"},
-        {"nds.handle.up", kNdsKeyUp, "PAD_UP"},
-        {"nds.handle.down", kNdsKeyDown, "PAD_DOWN"},
+        {"nds.handle.right", kNdsKeyRight, "PAD_RIGHT|PAD_LEFTSTICKRIGHT"},
+        {"nds.handle.left", kNdsKeyLeft, "PAD_LEFT|PAD_LEFTSTICKLEFT"},
+        {"nds.handle.up", kNdsKeyUp, "PAD_UP|PAD_LEFTSTICKUP"},
+        {"nds.handle.down", kNdsKeyDown, "PAD_DOWN|PAD_LEFTSTICKDOWN"},
         {"nds.handle.r", kNdsKeyR, "PAD_RB"},
         {"nds.handle.l", kNdsKeyL, "PAD_LB"},
         {"nds.handle.x", kNdsKeyX, "PAD_X"},
@@ -2019,6 +2054,9 @@ constexpr NdsInputConfig::ButtonBinding NdsInputConfig::kButtonBindings[];
 
 std::string resolveStateDir(const beiklive::nds_stub::DekoRunOptions& options, const NdsInputConfig& inputConfig)
 {
+#ifdef WOPLAY_MODULE
+    return wo_state_dir();
+#endif
     std::string dir = options.savePath;
     if (dir.empty())
         dir = inputConfig.value("save.stateDir", "");
@@ -2606,12 +2644,17 @@ int RunDekoRuntime(const DekoRunOptions& options)
 
     NdsInputConfig inputConfig;
     inputConfig.load();
+#ifdef WOPLAY_MODULE
+    for (const char* item : {"bios9","bios7","firmware"})
+        inputConfig.setValue(std::string("core.melonds_")+item+"_path",wo_nds_firmware((std::string(item)+".bin").c_str()));
+#endif
     const std::string bios9Path = inputConfig.value(
         "core.melonds_bios9_path", "sdmc:/GBAStation/bios/nds/bios9.bin");
     const std::string bios7Path = inputConfig.value(
         "core.melonds_bios7_path", "sdmc:/GBAStation/bios/nds/bios7.bin");
     const std::string firmwarePath = inputConfig.value(
         "core.melonds_firmware_path", "sdmc:/GBAStation/bios/nds/firmware.bin");
+#if !defined(WOPLAY_MODULE) || !defined(GBAS_CORE11)
     if (!fileExists(bios9Path.c_str()) || !fileExists(bios7Path.c_str()) ||
         !fileExists(firmwarePath.c_str()))
     {
@@ -2619,6 +2662,7 @@ int RunDekoRuntime(const DekoRunOptions& options)
         return 1;
     }
 
+#endif
     const std::string savePath = resolveSavePath(options);
     const std::string stateDir = resolveStateDir(options, inputConfig);
 
@@ -2636,19 +2680,29 @@ int RunDekoRuntime(const DekoRunOptions& options)
 
     auto checkpointBegin = std::chrono::steady_clock::now();
 #ifdef GBAS_CORE11
-    Core11::Settings coreSettings;
-    coreSettings.bios9=bios9Path; coreSettings.bios7=bios7Path; coreSettings.firmware=firmwarePath;
-    if(inputConfig.intValue("core.melonds_dldi_enabled",0))
-        coreSettings.dldiImage=inputConfig.value("core.melonds_dldi_path","");
-    coreSettings.jit=inputConfig.intValue("core.melonds_jit_enabled",1)!=0;
     padUpdate(&pad);
-    if(padGetButtons(&pad) & HidNpadButton_ZL) coreSettings.jit=false;
-    coreSettings.branch=inputConfig.intValue("core.melonds_jit_branch",1)!=0;
-    coreSettings.literal=inputConfig.intValue("core.melonds_jit_literal",1)!=0;
-    coreSettings.fastmem=inputConfig.intValue("core.melonds_jit_fast_memory",1)!=0;
-    coreSettings.blockSize=std::clamp(inputConfig.intValue("core.melonds_jit_block_size",32),1,32);
-    coreSettings.directBoot=inputConfig.intValue("core.melonds_direct_boot",1)!=0;
-    coreSettings.language=std::clamp(inputConfig.intValue("core.melonds_firmware_language",-1),-1,6);
+    const bool disableJitForSession = (padGetButtons(&pad) & HidNpadButton_ZL) != 0;
+    auto readCoreSettings = [&] {
+        Core11::Settings coreSettings;
+#ifdef WOPLAY_MODULE
+        coreSettings.wirelessIdentityDirectory=(std::filesystem::path(wo_module_dir()).parent_path().parent_path()/"config/cores/melonds").string();
+#endif
+        if(fileExists(bios9Path.c_str())) coreSettings.bios9=bios9Path;
+        if(fileExists(bios7Path.c_str())) coreSettings.bios7=bios7Path;
+        if(fileExists(firmwarePath.c_str())) coreSettings.firmware=firmwarePath;
+        if(inputConfig.intValue("core.melonds_dldi_enabled",0))
+            coreSettings.dldiImage=inputConfig.value("core.melonds_dldi_path","");
+        coreSettings.jit=inputConfig.intValue("core.melonds_jit_enabled",1)!=0;
+        if(disableJitForSession) coreSettings.jit=false;
+        coreSettings.branch=inputConfig.intValue("core.melonds_jit_branch",1)!=0;
+        coreSettings.literal=inputConfig.intValue("core.melonds_jit_literal",1)!=0;
+        coreSettings.fastmem=inputConfig.intValue("core.melonds_jit_fast_memory",1)!=0;
+        coreSettings.blockSize=std::clamp(inputConfig.intValue("core.melonds_jit_block_size",32),1,32);
+        coreSettings.directBoot=inputConfig.intValue("core.melonds_direct_boot",1)!=0;
+        coreSettings.language=std::clamp(inputConfig.intValue("core.melonds_firmware_language",-1),-1,6);
+        return coreSettings;
+    };
+    auto coreSettings = readCoreSettings();
     appendStubLog("GBAStation NDS 1.1: jit=%d, state format=13",coreSettings.jit);
 #else
     configureArcDelta(inputConfig);
@@ -2717,7 +2771,11 @@ int RunDekoRuntime(const DekoRunOptions& options)
                   savePath.c_str());
 #endif
     if (loaded)
+#ifdef WOPLAY_MODULE
+        wo_game_loaded();
+#else
         playStats = loadAndIncrementNdsPlayCount(options.romPath);
+#endif
 
     DekoAudioOutput audio;
     appendStubLog("GBAStationNDSStub: Deko checkpoint audio.start begin");
@@ -3269,6 +3327,44 @@ int RunDekoRuntime(const DekoRunOptions& options)
                           menuLayer.displaySettings().ndsShaderType.c_str(),
                           static_cast<int>(menuLayer.displaySettings().shaderParams.size()));
         }
+#ifdef WOPLAY_MODULE
+        else if (menuAction == NdsMenuAction::ReloadModuleSettings)
+        {
+            inputConfig.load();
+            auto display = menuLayer.displaySettings();
+            display.linearFiltering = inputConfig.value("display.filter","nearest") == "linear";
+            display.layout = layoutIndexFromId(inputConfig.value("ndsScreenLayout","priority_top"));
+            display.orientation = orientationIndexFromId(inputConfig.value("ndsScreenOrientation","0"));
+            display.integerScale = inputConfig.intValue("ndsIntegerScale",1) != 0;
+            display.screenGap = inputConfig.intValue("ndsScreenGap",0);
+            display.fastForwardMultiplier = inputConfig.fastForwardMultiplier();
+            display.normalSpeedAudio = inputConfig.intValue("fastforward.normal_speed_audio",0) != 0;
+            display.overlayEnabled = inputConfig.value("overlayEnabled","false") == "true";
+            display.overlayPath = inputConfig.value("overlayPath","");
+            display.shaderEnabled = inputConfig.intValue("display.shader.enabled",0) != 0;
+            display.ndsShaderType = inputConfig.value("display.shader.ndsType","RetroArch_dot");
+            requestedRenderScale = std::clamp(inputConfig.intValue("core.melonds_render_scale",1),1,Fulldex::MaxScale());
+            display.customLayout.topOpacity = inputConfig.intValue("ndsTopOpacity",100);
+            display.customLayout.bottomOpacity = inputConfig.intValue("ndsBottomOpacity",100);
+            display.customLayout.topScale = inputConfig.floatValue("ndsTopScale",1);
+            display.customLayout.topAspect = inputConfig.floatValue("ndsTopAspect",1);
+            display.customLayout.topOffsetX = inputConfig.floatValue("ndsTopOffsetX",0);
+            display.customLayout.topOffsetY = inputConfig.floatValue("ndsTopOffsetY",0);
+            display.customLayout.bottomScale = inputConfig.floatValue("ndsBottomScale",1);
+            display.customLayout.bottomAspect = inputConfig.floatValue("ndsBottomAspect",1);
+            display.customLayout.bottomOffsetX = inputConfig.floatValue("ndsBottomOffsetX",0);
+            display.customLayout.bottomOffsetY = inputConfig.floatValue("ndsBottomOffsetY",0);
+            menuLayer.setDisplaySettings(display);
+            gameLayer.setLinearFiltering(display.linearFiltering);
+            gameLayer.setIntegerScale(display.integerScale);
+            gameLayer.setScreenLayout(display.layout);
+            gameLayer.setOrientation(display.orientation);
+            gameLayer.setScreenGap(display.screenGap);
+            gameLayer.setCustomLayoutSettings(display.customLayout);
+            reloadOverlayTexture(display);
+            applyShaderSettings(false);
+        }
+#endif
         else if (menuAction == NdsMenuAction::DisplaySettingsChanged)
         {
             const int selection = std::clamp(menuLayer.displaySettings().renderScale, 1, Fulldex::MaxScale());
@@ -3371,6 +3467,7 @@ int RunDekoRuntime(const DekoRunOptions& options)
 #endif
 
 #ifdef GBAS_CORE11
+            coreSettings = readCoreSettings();
             loaded = Core11::Load(coreSettings, options.romPath, savePath);
 #else
             loaded = NDS::LoadROM(options.romPath.c_str(), savePath.c_str(), directBoot);
@@ -3718,6 +3815,12 @@ int RunDekoRuntime(const DekoRunOptions& options)
         {
             const bool cached = gameLayer.refreshCaptureCache();
             const bool frozen = refreshMenuFreeze("open_deferred");
+#ifdef WOPLAY_MODULE
+            std::vector<std::uint8_t> preview;
+            int pw=0,ph=0;
+            gameLayer.copyCachedFrameRgba(preview,pw,ph);
+            menuLayer.setScreenPreviews(preview,pw,ph);
+#endif
             pendingMenuOpen = false;
             menuLayer.open();
             uiAudio.play(NdsMenuSound::Click);
@@ -3835,6 +3938,10 @@ int RunDekoRuntime(const DekoRunOptions& options)
     AREngine::SetCodeFile(nullptr);
     runtimeCheatFile.reset();
     NDSCart::FlushSRAMFile();
+#endif
+
+#ifdef WOPLAY_MODULE
+    menuLayer.releaseModuleMenu();
 #endif
     releaseStateSlotTextures(stateSlots);
     gameLayer.deinit();

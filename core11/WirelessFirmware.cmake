@@ -1,0 +1,17 @@
+# The iQue models use the same wireless hardware revision as the corresponding DS or DS Lite.
+set(wifiSource "${FULLDEX_SOURCE}/melonDS/src/Wifi.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${wifiSource}")
+file(READ "${wifiSource}" wifiText)
+foreach(model DS DSLite)
+  set(condition "console == Firmware::FirmwareConsoleType::${model})")
+  if(NOT wifiText MATCHES "console == Firmware::FirmwareConsoleType::${model}\\)")
+    message(FATAL_ERROR "Review Wi-Fi hardware detection for the updated melonDS donor")
+  endif()
+  string(REPLACE "${condition}"
+    "console == Firmware::FirmwareConsoleType::${model} || console == Firmware::FirmwareConsoleType::iQue${model})" wifiText "${wifiText}")
+endforeach()
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/Wifi_core11.cpp" "${wifiText}")
+get_target_property(coreSources core SOURCES)
+list(REMOVE_ITEM coreSources Wifi.cpp)
+set_property(TARGET core PROPERTY SOURCES "${coreSources}")
+target_sources(core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/Wifi_core11.cpp")

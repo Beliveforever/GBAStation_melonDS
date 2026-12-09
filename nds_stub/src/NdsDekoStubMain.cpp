@@ -1,3 +1,6 @@
+#ifdef WOPLAY_MODULE
+#include "native_game.h"
+#endif
 #include <algorithm>
 #include <cstdarg>
 #include <cctype>
@@ -51,6 +54,9 @@ FILE* openStubLog(const char* mode)
 
 void initializeStubLog()
 {
+#ifdef WOPLAY_MODULE
+    return;
+#endif
     std::lock_guard<std::mutex> lock(g_stubLogMutex);
     g_stubLogSequence = 0;
     if (FILE* fp = openStubLog("wb"))
@@ -71,6 +77,9 @@ void appendStubLog(const char* format, ...)
     va_start(args, format);
     std::vsnprintf(line, sizeof(line), format, args);
     va_end(args);
+#ifdef WOPLAY_MODULE
+    woplay_core_log(2,"melonds",line);return;
+#endif
 
     std::lock_guard<std::mutex> lock(g_stubLogMutex);
     if (FILE* fp = openStubLog("ab"))
@@ -213,8 +222,14 @@ std::string titleFromPath(const std::string& romPath)
 
 } // namespace
 
+#ifdef WOPLAY_MODULE
+#include "native_game.h"
+#endif
 int main(int argc, char* argv[])
 {
+#ifdef WOPLAY_MODULE
+    if (!wo_open_game("melonds")) return 1;
+#endif
     beiklive::nds_stub::initializeStubLog();
     beiklive::nds_stub::appendStubLog("GBAStationNDSStub: main entered");
 #ifdef GBAS_CORE11
@@ -247,6 +262,34 @@ int main(int argc, char* argv[])
     for (int i = 0; i < argc; ++i)
         beiklive::nds_stub::appendStubLog("GBAStationNDSStub: argv[%d]=%s", i, argv[i] ? argv[i] : "(null)");
 
+#ifdef WOPLAY_MODULE
+    beiklive::nds_stub::DekoRunOptions native;
+    native.romPath = wo_rom();
+    native.title = wo_title();
+    native.savePath = wo_save_dir();
+    native.returnNroPath = wo_return_program();
+    native.screenLayout = wo_option("ndsScreenLayout","priority_top");
+    native.screenOrientation = wo_option("ndsScreenOrientation","0");
+    native.screenGap = std::atoi(wo_option("ndsScreenGap","0"));
+    native.integerScale = std::atoi(wo_option("ndsIntegerScale","1")) != 0;
+    native.customLayout.topOpacity = std::atoi(wo_option("ndsTopOpacity","100"));
+    native.customLayout.bottomOpacity = std::atoi(wo_option("ndsBottomOpacity","100"));
+    native.customLayout.topScale = std::atof(wo_option("ndsTopScale","1"));
+    native.customLayout.topAspect = std::atof(wo_option("ndsTopAspect","1"));
+    native.customLayout.topOffsetX = std::atof(wo_option("ndsTopOffsetX","0"));
+    native.customLayout.topOffsetY = std::atof(wo_option("ndsTopOffsetY","0"));
+    native.customLayout.bottomScale = std::atof(wo_option("ndsBottomScale","1"));
+    native.customLayout.bottomAspect = std::atof(wo_option("ndsBottomAspect","1"));
+    native.customLayout.bottomOffsetX = std::atof(wo_option("ndsBottomOffsetX","0"));
+    native.customLayout.bottomOffsetY = std::atof(wo_option("ndsBottomOffsetY","0"));
+    native.overlayEnabled = std::string(wo_option("overlayEnabled","false")) == "true";
+    native.shaderEnabled = std::atoi(wo_option("display.shader.enabled","0")) != 0;
+    native.ndsShaderType = wo_option("display.shader.ndsType","RetroArch_dot");
+    native.overlayPath = wo_option("overlayPath","");
+    const int result = beiklive::nds_stub::RunDekoRuntime(native);
+    wo_finish(result ? "melonDS could not start the game. Check the ROM and BIOS settings." : nullptr);
+    return result;
+#endif
     const char* romPath = "";
     const char* returnNro = "";
     bool exitToHome = false;
