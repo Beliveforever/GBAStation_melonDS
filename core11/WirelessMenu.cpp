@@ -39,7 +39,7 @@ struct RoomMenu {
         const auto status=Wireless::status();
         const float gap=12,w=(b.width-20-gap)/2;
         const float height=page==Page::Entry?250:page==Page::Address?260:page==Page::Leave?194:394;
-        b.draw.AddRectFilled(b.point(0,0),b.point(b.width,height),IM_COL32(20,29,42,225),16*scale);
+        b.box(b.rect(0,0,b.width,height),card,16);
         if(b.action("back",10,12,44,42,"‹")) {back();return;}
         switch(page) {
         case Page::Entry:

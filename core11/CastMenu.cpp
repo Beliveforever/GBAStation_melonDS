@@ -7,8 +7,7 @@
 namespace Core11 {
 namespace {
 using namespace gbastation::menus::layout;
-constexpr ImU32 blue = IM_COL32(100, 176, 255, 255);
-constexpr ImU32 secondary = IM_COL32(191, 196, 208, 255);
+constexpr auto blue=accent,secondary=muted;
 struct Panel {
     enum class Page { Closed, Receivers, Browser, Microphone };
     Page page = Page::Closed;
@@ -22,10 +21,8 @@ struct Panel {
              const std::string& detail, const char* glyph) {
         const auto area = b.rect(14, y, b.width - 28, 75);
         const auto item = b.control(id, area);
-        if (!item.focused && !item.hovered)
-            b.draw.AddRectFilled(area.min,area.max,IM_COL32(44,47,60,250),12*b.scale);
         const auto icon = b.rect(31, y+17, 42, 42);
-        b.draw.AddRectFilled(icon.min, icon.max, IM_COL32(63, 138, 224, 48), 11*b.scale);
+        b.draw.AddRectFilled(icon.min, icon.max, gbastation::menus::menuPalette().accentSoft, 11*b.scale);
         b.center(icon, 22, glyph, blue, fonts.icons);
         b.label(93, y+13, 21, title);
         b.label(93, y+45, 15, detail, secondary, b.width-154);
@@ -37,11 +34,7 @@ struct Panel {
                        const char* label) {
         const auto area = b.rect(x,y,w,h);
         const auto item = b.control(id,area,primary);
-        const auto fill = item.hovered || item.focused ? IM_COL32(17,113,224,255) : IM_COL32(0,93,198,255);
-        const auto inset = item.focused ? 3*b.scale : 0;
-        b.draw.AddRectFilled({area.min.x+inset,area.min.y+inset},{area.max.x-inset,area.max.y-inset},
-                             fill,h*b.scale*.5f);
-        b.center(area,20,label);
+        b.center(area,20,label,accent);
         return item.activated;
     }
 
@@ -95,7 +88,7 @@ struct Panel {
         Board b{scale, fonts.text};
         const auto state = Cast::status();
         const auto mic=Cast::microphoneStatus();
-        b.draw.AddRectFilled(b.point(0,0),b.point(b.width,height()),IM_COL32(28,30,41,244),20*scale);
+        b.box(b.rect(0,0,b.width,height()),card,20);
         if (b.action("cast_back", 14, 14, 46, 42, "‹")) { back(); return; }
         const auto title=page==Page::Receivers?"远程功能":page==Page::Microphone?"远程麦克风":
                          "浏览器接收";
