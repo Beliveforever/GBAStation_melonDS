@@ -3,458 +3,14 @@
   "display_name": "melonDS",
   "tabs": [
     {
-      "name": "双屏显示",
-      "pausePage": "display",
-      "sections": [
-        {
-          "title": "双屏显示",
-          "options": [
-            {
-              "key": "ndsScreenLayout",
-              "type": "enum",
-              "label": "双屏布局",
-              "default": "priority_top",
-              "choices": [
-                {
-                  "value": "priority_top",
-                  "label": "上屏优先"
-                },
-                {
-                  "value": "priority_bottom",
-                  "label": "下屏优先"
-                },
-                {
-                  "value": "vertical",
-                  "label": "上下排列"
-                },
-                {
-                  "value": "horizontal",
-                  "label": "左右排列"
-                },
-                {
-                  "value": "hybrid",
-                  "label": "混合"
-                },
-                {
-                  "value": "top",
-                  "label": "仅上屏"
-                },
-                {
-                  "value": "bottom",
-                  "label": "仅下屏"
-                },
-                {
-                  "value": "custom",
-                  "label": "自定义双屏"
-                }
-              ]
-            },
-            {
-              "key": "ndsScreenOrientation",
-              "type": "enum",
-              "label": "屏幕方向",
-              "default": "0",
-              "choices": [
-                {
-                  "value": "0",
-                  "label": "0°"
-                },
-                {
-                  "value": "90",
-                  "label": "90°"
-                },
-                {
-                  "value": "180",
-                  "label": "180°"
-                },
-                {
-                  "value": "270",
-                  "label": "270°"
-                }
-              ]
-            },
-            {
-              "key": "ndsScreenGap",
-              "label": "屏幕间距",
-              "type": "int",
-              "default": 0,
-              "min": -256,
-              "max": 256,
-              "step": 1
-            },
-            {
-              "key": "ndsIntegerScale",
-              "type": "enum",
-              "label": "整数缩放",
-              "default": "1",
-              "choices": [
-                {
-                  "value": "1",
-                  "label": "开启"
-                },
-                {
-                  "value": "0",
-                  "label": "关闭"
-                }
-              ]
-            },
-            {
-              "key": "core.melonds_render_scale",
-              "label": "3D 渲染倍率",
-              "type": "int",
-              "default": 1,
-              "min": 1,
-              "max": 10,
-              "step": 1
-            }
-          ]
-        },
-        {
-          "title": "上屏自定义布局",
-          "options": [
-            {
-              "key": "ndsTopScale",
-              "label": "缩放",
-              "type": "float",
-              "default": 1,
-              "min": 0.25,
-              "max": 10,
-              "step": 0.05,
-              "depends_on": {
-                "key": "ndsScreenLayout",
-                "value": "custom"
-              }
-            },
-            {
-              "key": "ndsTopAspect",
-              "label": "宽高比倍率",
-              "type": "float",
-              "default": 1,
-              "min": 0.25,
-              "max": 4,
-              "step": 0.05,
-              "depends_on": {
-                "key": "ndsScreenLayout",
-                "value": "custom"
-              }
-            },
-            {
-              "key": "ndsTopOffsetX",
-              "label": "水平偏移",
-              "type": "int",
-              "default": 0,
-              "min": -1024,
-              "max": 1024,
-              "step": 1,
-              "depends_on": {
-                "key": "ndsScreenLayout",
-                "value": "custom"
-              }
-            },
-            {
-              "key": "ndsTopOffsetY",
-              "label": "垂直偏移",
-              "type": "int",
-              "default": 0,
-              "min": -1024,
-              "max": 1024,
-              "step": 1,
-              "depends_on": {
-                "key": "ndsScreenLayout",
-                "value": "custom"
-              }
-            },
-            {
-              "key": "ndsTopOpacity",
-              "label": "上屏不透明度（%）",
-              "type": "int",
-              "default": 100,
-              "min": 0,
-              "max": 100,
-              "step": 1,
-              "depends_on": {
-                "key": "ndsScreenLayout",
-                "value": "custom"
-              }
-            }
-          ]
-        },
-        {
-          "title": "下屏自定义布局",
-          "options": [
-            {
-              "key": "ndsBottomScale",
-              "label": "缩放",
-              "type": "float",
-              "default": 1,
-              "min": 0.25,
-              "max": 10,
-              "step": 0.05,
-              "depends_on": {
-                "key": "ndsScreenLayout",
-                "value": "custom"
-              }
-            },
-            {
-              "key": "ndsBottomAspect",
-              "label": "宽高比倍率",
-              "type": "float",
-              "default": 1,
-              "min": 0.25,
-              "max": 4,
-              "step": 0.05,
-              "depends_on": {
-                "key": "ndsScreenLayout",
-                "value": "custom"
-              }
-            },
-            {
-              "key": "ndsBottomOffsetX",
-              "label": "水平偏移",
-              "type": "int",
-              "default": 0,
-              "min": -1024,
-              "max": 1024,
-              "step": 1,
-              "depends_on": {
-                "key": "ndsScreenLayout",
-                "value": "custom"
-              }
-            },
-            {
-              "key": "ndsBottomOffsetY",
-              "label": "垂直偏移",
-              "type": "int",
-              "default": 0,
-              "min": -1024,
-              "max": 1024,
-              "step": 1,
-              "depends_on": {
-                "key": "ndsScreenLayout",
-                "value": "custom"
-              }
-            },
-            {
-              "key": "ndsBottomOpacity",
-              "label": "下屏不透明度（%）",
-              "type": "int",
-              "default": 100,
-              "min": 0,
-              "max": 100,
-              "step": 1,
-              "depends_on": {
-                "key": "ndsScreenLayout",
-                "value": "custom"
-              }
-            }
-          ]
-        },
-        {
-          "title": "遮罩",
-          "options": [
-            {
-              "key": "overlayEnabled",
-              "label": "启用遮罩",
-              "type": "bool",
-              "default": false
-            },
-            {
-              "key": "overlayPath",
-              "label": "遮罩 PNG 路径",
-              "type": "string",
-              "default": ""
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "模拟设置",
-      "sections": [
-        {
-          "title": "模拟设置",
-          "options": [
-            {
-              "key": "core.melonds_jit_enabled",
-              "type": "enum",
-              "label": "JIT 动态重编译",
-              "default": "1",
-              "choices": [
-                {
-                  "value": "1",
-                  "label": "开启"
-                },
-                {
-                  "value": "0",
-                  "label": "关闭"
-                }
-              ]
-            },
-            {
-              "key": "core.melonds_jit_block_size",
-              "label": "JIT 块大小",
-              "type": "int",
-              "default": 32,
-              "min": 1,
-              "max": 32,
-              "step": 1
-            },
-            {
-              "key": "core.melonds_jit_branch",
-              "type": "enum",
-              "label": "JIT 分支优化",
-              "default": "1",
-              "choices": [
-                {
-                  "value": "1",
-                  "label": "开启"
-                },
-                {
-                  "value": "0",
-                  "label": "关闭"
-                }
-              ]
-            },
-            {
-              "key": "core.melonds_jit_literal",
-              "type": "enum",
-              "label": "JIT 常量优化",
-              "default": "1",
-              "choices": [
-                {
-                  "value": "1",
-                  "label": "开启"
-                },
-                {
-                  "value": "0",
-                  "label": "关闭"
-                }
-              ]
-            },
-            {
-              "key": "core.melonds_jit_fast_memory",
-              "type": "enum",
-              "label": "JIT 快速内存",
-              "default": "1",
-              "choices": [
-                {
-                  "value": "1",
-                  "label": "开启"
-                },
-                {
-                  "value": "0",
-                  "label": "关闭"
-                }
-              ]
-            },
-            {
-              "key": "core.melonds_direct_boot",
-              "type": "enum",
-              "label": "直接启动游戏",
-              "default": "1",
-              "choices": [
-                {
-                  "value": "1",
-                  "label": "开启"
-                },
-                {
-                  "value": "0",
-                  "label": "关闭"
-                }
-              ]
-            },
-            {
-              "key": "core.melonds_firmware_language",
-              "type": "enum",
-              "label": "固件语言",
-              "default": "-1",
-              "choices": [
-                {
-                  "value": "-1",
-                  "label": "跟随固件"
-                },
-                {
-                  "value": "0",
-                  "label": "日本語"
-                },
-                {
-                  "value": "1",
-                  "label": "English"
-                },
-                {
-                  "value": "2",
-                  "label": "Français"
-                },
-                {
-                  "value": "3",
-                  "label": "Deutsch"
-                },
-                {
-                  "value": "4",
-                  "label": "Italiano"
-                },
-                {
-                  "value": "5",
-                  "label": "Español"
-                },
-                {
-                  "value": "6",
-                  "label": "中文"
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "图像与声音",
+      "name": "界面设置",
       "hostPlatforms": [
         "switch"
       ],
       "sections": [
         {
-          "title": "画面",
+          "title": "界面设置",
           "options": [
-            {
-              "key": "display.filter",
-              "label": "采样方式",
-              "type": "enum",
-              "default": "nearest",
-              "choices": [
-                {
-                  "value": "nearest",
-                  "label": "最近邻"
-                },
-                {
-                  "value": "linear",
-                  "label": "线性"
-                }
-              ]
-            },
-            {
-              "key": "display.shader.enabled",
-              "label": "启用着色器",
-              "type": "enum",
-              "default": "0",
-              "choices": [
-                {
-                  "value": "1",
-                  "label": "开启"
-                },
-                {
-                  "value": "0",
-                  "label": "关闭"
-                }
-              ]
-            },
-            {
-              "key": "display.shader.ndsType",
-              "label": "着色器预设",
-              "type": "string",
-              "default": "RetroArch_dot",
-              "max_length": 1024
-            },
             {
               "key": "display.showFps",
               "label": "显示帧率",
@@ -570,6 +126,451 @@
       ]
     },
     {
+      "name": "界面设置",
+      "hostPlatforms": [
+        "windows"
+      ],
+      "sections": [
+        {
+          "title": "界面设置",
+          "options": [
+            {
+              "key": "display.showFps",
+              "label": "显示帧率",
+              "type": "enum",
+              "default": "0",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "双屏显示",
+      "pausePage": "display",
+      "sections": [
+        {
+          "title": "双屏显示",
+          "options": [
+            {
+              "key": "ndsScreenLayout",
+              "type": "enum",
+              "label": "双屏布局",
+              "default": "priority_top",
+              "choices": [
+                {
+                  "value": "priority_top",
+                  "label": "上屏优先"
+                },
+                {
+                  "value": "priority_bottom",
+                  "label": "下屏优先"
+                },
+                {
+                  "value": "vertical",
+                  "label": "上下排列"
+                },
+                {
+                  "value": "horizontal",
+                  "label": "左右排列"
+                },
+                {
+                  "value": "hybrid",
+                  "label": "混合"
+                },
+                {
+                  "value": "top",
+                  "label": "仅上屏"
+                },
+                {
+                  "value": "bottom",
+                  "label": "仅下屏"
+                },
+                {
+                  "value": "custom",
+                  "label": "自定义画面"
+                }
+              ],
+              "layout_editor": true
+            },
+            {
+              "key": "ndsSwapScreens",
+              "label": "交换上下屏",
+              "type": "enum",
+              "default": "false",
+              "choices": [
+                {
+                  "value": "false",
+                  "label": "关闭"
+                },
+                {
+                  "value": "true",
+                  "label": "开启"
+                }
+              ]
+            },
+            {
+              "key": "ndsScreenOrientation",
+              "type": "enum",
+              "label": "屏幕方向",
+              "default": "0",
+              "choices": [
+                {
+                  "value": "0",
+                  "label": "0°"
+                },
+                {
+                  "value": "90",
+                  "label": "90°"
+                },
+                {
+                  "value": "180",
+                  "label": "180°"
+                },
+                {
+                  "value": "270",
+                  "label": "270°"
+                }
+              ]
+            },
+            {
+              "key": "ndsScreenGap",
+              "label": "屏幕间距",
+              "type": "int",
+              "default": 0,
+              "min": -256,
+              "max": 256,
+              "step": 1
+            },
+            {
+              "key": "ndsIntegerScale",
+              "type": "enum",
+              "label": "整数缩放",
+              "default": "1",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ],
+              "hide_in_custom_layout": true
+            },
+            {
+              "key": "core.melonds_render_scale",
+              "label": "3D 渲染倍率",
+              "type": "int",
+              "default": 1,
+              "min": 1,
+              "max": 10,
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "上屏自定义布局",
+          "options": [
+            {
+              "key": "ndsTopScale",
+              "label": "缩放",
+              "type": "float",
+              "default": 1,
+              "min": 0.25,
+              "max": 10,
+              "step": 0.05,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              },
+              "editor_only": true
+            },
+            {
+              "key": "ndsTopAspect",
+              "label": "宽高比倍率",
+              "type": "float",
+              "default": 1,
+              "min": 0.25,
+              "max": 4,
+              "step": 0.05,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              },
+              "editor_only": true
+            },
+            {
+              "key": "ndsTopOffsetX",
+              "label": "水平偏移",
+              "type": "int",
+              "default": 0,
+              "min": -1024,
+              "max": 1024,
+              "step": 1,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              },
+              "editor_only": true
+            },
+            {
+              "key": "ndsTopOffsetY",
+              "label": "垂直偏移",
+              "type": "int",
+              "default": 0,
+              "min": -1024,
+              "max": 1024,
+              "step": 1,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              },
+              "editor_only": true
+            },
+            {
+              "key": "ndsTopOpacity",
+              "label": "上屏不透明度（%）",
+              "type": "int",
+              "default": 100,
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              },
+              "editor_only": true
+            }
+          ]
+        },
+        {
+          "title": "下屏自定义布局",
+          "options": [
+            {
+              "key": "ndsBottomScale",
+              "label": "缩放",
+              "type": "float",
+              "default": 1,
+              "min": 0.25,
+              "max": 10,
+              "step": 0.05,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              },
+              "editor_only": true
+            },
+            {
+              "key": "ndsBottomAspect",
+              "label": "宽高比倍率",
+              "type": "float",
+              "default": 1,
+              "min": 0.25,
+              "max": 4,
+              "step": 0.05,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              },
+              "editor_only": true
+            },
+            {
+              "key": "ndsBottomOffsetX",
+              "label": "水平偏移",
+              "type": "int",
+              "default": 0,
+              "min": -1024,
+              "max": 1024,
+              "step": 1,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              },
+              "editor_only": true
+            },
+            {
+              "key": "ndsBottomOffsetY",
+              "label": "垂直偏移",
+              "type": "int",
+              "default": 0,
+              "min": -1024,
+              "max": 1024,
+              "step": 1,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              },
+              "editor_only": true
+            },
+            {
+              "key": "ndsBottomOpacity",
+              "label": "下屏不透明度（%）",
+              "type": "int",
+              "default": 100,
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "depends_on": {
+                "key": "ndsScreenLayout",
+                "value": "custom"
+              },
+              "editor_only": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "模拟设置",
+      "sections": [
+        {
+          "title": "模拟设置",
+          "options": [
+            {
+              "key": "core.melonds_jit_enabled",
+              "type": "enum",
+              "label": "JIT 动态重编译",
+              "default": "1",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "core.melonds_jit_block_size",
+              "label": "JIT 块大小",
+              "type": "int",
+              "default": 32,
+              "min": 1,
+              "max": 32,
+              "step": 1
+            },
+            {
+              "key": "core.melonds_jit_branch",
+              "type": "enum",
+              "label": "JIT 分支优化",
+              "default": "1",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "core.melonds_jit_literal",
+              "type": "enum",
+              "label": "JIT 常量优化",
+              "default": "1",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "core.melonds_jit_fast_memory",
+              "type": "enum",
+              "label": "JIT 快速内存",
+              "default": "1",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "core.melonds_direct_boot",
+              "type": "enum",
+              "label": "直接启动游戏",
+              "default": "1",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "core.melonds_firmware_language",
+              "type": "enum",
+              "label": "固件语言",
+              "default": "6",
+              "choices": [
+                {
+                  "value": "-1",
+                  "label": "跟随固件"
+                },
+                {
+                  "value": "0",
+                  "label": "日本語"
+                },
+                {
+                  "value": "1",
+                  "label": "English"
+                },
+                {
+                  "value": "2",
+                  "label": "Français"
+                },
+                {
+                  "value": "3",
+                  "label": "Deutsch"
+                },
+                {
+                  "value": "4",
+                  "label": "Italiano"
+                },
+                {
+                  "value": "5",
+                  "label": "Español"
+                },
+                {
+                  "value": "6",
+                  "label": "中文"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "存档与外设",
       "hostPlatforms": [
         "switch"
@@ -657,87 +658,87 @@
           "options": [
             {
               "key": "nds.handle.a",
+              "binding_target": "map_a",
               "label": "A",
-              "type": "string",
-              "default": "PAD_A",
-              "max_length": 1024
+              "type": "binding",
+              "default": "A"
             },
             {
               "key": "nds.handle.b",
+              "binding_target": "map_b",
               "label": "B",
-              "type": "string",
-              "default": "PAD_B",
-              "max_length": 1024
+              "type": "binding",
+              "default": "B"
             },
             {
               "key": "nds.handle.select",
+              "binding_target": "map_select",
               "label": "SELECT",
-              "type": "string",
-              "default": "PAD_BACK",
-              "max_length": 1024
+              "type": "binding",
+              "default": "Minus"
             },
             {
               "key": "nds.handle.start",
+              "binding_target": "map_start",
               "label": "START",
-              "type": "string",
-              "default": "PAD_START",
-              "max_length": 1024
+              "type": "binding",
+              "default": "Plus"
             },
             {
               "key": "nds.handle.right",
+              "binding_target": "map_right",
               "label": "RIGHT",
-              "type": "string",
-              "default": "PAD_RIGHT|PAD_LEFTSTICKRIGHT",
-              "max_length": 1024
+              "type": "binding",
+              "default": "Right|LStickRight"
             },
             {
               "key": "nds.handle.left",
+              "binding_target": "map_left",
               "label": "LEFT",
-              "type": "string",
-              "default": "PAD_LEFT|PAD_LEFTSTICKLEFT",
-              "max_length": 1024
+              "type": "binding",
+              "default": "Left|LStickLeft"
             },
             {
               "key": "nds.handle.up",
+              "binding_target": "map_up",
               "label": "UP",
-              "type": "string",
-              "default": "PAD_UP|PAD_LEFTSTICKUP",
-              "max_length": 1024
+              "type": "binding",
+              "default": "Up|LStickUp"
             },
             {
               "key": "nds.handle.down",
+              "binding_target": "map_down",
               "label": "DOWN",
-              "type": "string",
-              "default": "PAD_DOWN|PAD_LEFTSTICKDOWN",
-              "max_length": 1024
+              "type": "binding",
+              "default": "Down|LStickDown"
             },
             {
               "key": "nds.handle.r",
+              "binding_target": "map_r",
               "label": "R",
-              "type": "string",
-              "default": "PAD_RB",
-              "max_length": 1024
+              "type": "binding",
+              "default": "R"
             },
             {
               "key": "nds.handle.l",
+              "binding_target": "map_l",
               "label": "L",
-              "type": "string",
-              "default": "PAD_LB",
-              "max_length": 1024
+              "type": "binding",
+              "default": "L"
             },
             {
               "key": "nds.handle.x",
+              "binding_target": "map_x",
               "label": "X",
-              "type": "string",
-              "default": "PAD_X",
-              "max_length": 1024
+              "type": "binding",
+              "default": "X"
             },
             {
               "key": "nds.handle.y",
+              "binding_target": "map_y",
               "label": "Y",
-              "type": "string",
-              "default": "PAD_Y",
-              "max_length": 1024
+              "type": "binding",
+              "default": "Y"
             }
           ]
         },
@@ -756,100 +757,86 @@
             {
               "key": "nds.handle.fastforward",
               "label": "快进",
-              "type": "string",
-              "default": "PAD_LSB",
-              "max_length": 1024
+              "type": "binding",
+              "default": "StickL"
             },
             {
               "key": "nds.handle.a_turbo",
               "label": "A 连发",
-              "type": "string",
-              "default": "none",
-              "max_length": 1024
+              "type": "binding",
+              "default": "None"
             },
             {
               "key": "nds.handle.b_turbo",
               "label": "B 连发",
-              "type": "string",
-              "default": "none",
-              "max_length": 1024
+              "type": "binding",
+              "default": "None"
             },
             {
               "key": "nds.hotkey.menu.pad",
               "label": "打开菜单",
-              "type": "string",
-              "default": "PAD_LT+PAD_RT",
-              "max_length": 1024
+              "type": "binding",
+              "default": "ZL+ZR"
             },
             {
               "key": "nds.hotkey.quicksave.pad",
               "label": "快速存档",
-              "type": "string",
-              "default": "none",
-              "max_length": 1024
+              "type": "binding",
+              "default": "None"
             },
             {
               "key": "nds.hotkey.quickload.pad",
               "label": "快速读档",
-              "type": "string",
-              "default": "none",
-              "max_length": 1024
+              "type": "binding",
+              "default": "None"
             },
             {
               "key": "nds.hotkey.screenshot.pad",
               "label": "截图",
-              "type": "string",
-              "default": "none",
-              "max_length": 1024
+              "type": "binding",
+              "default": "None"
             },
             {
               "key": "nds.hotkey.mute.pad",
               "label": "静音",
-              "type": "string",
-              "default": "none",
-              "max_length": 1024
+              "type": "binding",
+              "default": "None"
             },
             {
               "key": "nds.hotkey.pause.pad",
               "label": "暂停",
-              "type": "string",
-              "default": "none",
-              "max_length": 1024
+              "type": "binding",
+              "default": "None"
             },
             {
               "key": "nds.hotkey.pointer_mode.pad",
               "label": "切换触笔模式",
-              "type": "string",
-              "default": "none",
-              "max_length": 1024
+              "type": "binding",
+              "default": "None"
             },
             {
               "key": "nds.hotkey.pointer_click.pad",
               "label": "触笔按下",
-              "type": "string",
-              "default": "PAD_RT",
-              "max_length": 1024
+              "type": "binding",
+              "default": "ZR"
             },
             {
               "key": "nds.hotkey.swap_screens.pad",
               "label": "交换上下屏",
-              "type": "string",
-              "default": "none",
-              "max_length": 1024
+              "type": "binding",
+              "default": "None"
             },
             {
               "key": "nds.hotkey.mic_blow.pad",
               "label": "麦克风吹气",
-              "type": "string",
-              "default": "none",
-              "max_length": 1024
+              "type": "binding",
+              "default": "None"
             },
             {
               "key": "nds.pointer.touch",
               "label": "触摸",
-              "type": "string",
-              "default": "none",
-              "max_length": 1024
+              "type": "binding",
+              "default": "None"
             }
           ]
         }
@@ -868,72 +855,84 @@
           "options": [
             {
               "key": "desktop.input.a",
+              "binding_target": "map_a",
               "label": "A",
               "type": "binding",
               "default": "A|Key:X"
             },
             {
               "key": "desktop.input.b",
+              "binding_target": "map_b",
               "label": "B",
               "type": "binding",
               "default": "B|Key:Z"
             },
             {
               "key": "desktop.input.select",
+              "binding_target": "map_select",
               "label": "Select",
               "type": "binding",
               "default": "Minus|Key:RightShift"
             },
             {
               "key": "desktop.input.start",
+              "binding_target": "map_start",
               "label": "Start",
               "type": "binding",
               "default": "Plus|Key:Enter"
             },
             {
               "key": "desktop.input.right",
+              "binding_target": "map_right",
               "label": "右",
               "type": "binding",
               "default": "Right|LStickRight|Key:RightArrow"
             },
             {
               "key": "desktop.input.left",
+              "binding_target": "map_left",
               "label": "左",
               "type": "binding",
               "default": "Left|LStickLeft|Key:LeftArrow"
             },
             {
               "key": "desktop.input.up",
+              "binding_target": "map_up",
               "label": "上",
               "type": "binding",
               "default": "Up|LStickUp|Key:UpArrow"
             },
             {
               "key": "desktop.input.down",
+              "binding_target": "map_down",
               "label": "下",
               "type": "binding",
               "default": "Down|LStickDown|Key:DownArrow"
             },
             {
               "key": "desktop.input.r",
+              "binding_target": "map_r",
               "label": "R",
               "type": "binding",
               "default": "R|Key:W"
             },
             {
               "key": "desktop.input.l",
+              "binding_target": "map_l",
               "label": "L",
               "type": "binding",
               "default": "L|Key:Q"
             },
             {
               "key": "desktop.input.x",
+              "binding_target": "map_x",
               "label": "X",
               "type": "binding",
               "default": "X|Key:S"
             },
             {
               "key": "desktop.input.y",
+              "binding_target": "map_y",
               "label": "Y",
               "type": "binding",
               "default": "Y|Key:A"
@@ -972,10 +971,635 @@
               "label": "麦克风",
               "type": "binding",
               "default": "Key:M"
+            },
+            {
+              "key": "desktop.input.swap",
+              "label": "交换上下屏",
+              "type": "binding",
+              "default": "None"
             }
           ]
         }
       ]
+    },
+    {
+      "name": "遮罩",
+      "pausePage": "display",
+      "displayTab": "遮罩",
+      "sections": [
+        {
+          "title": "",
+          "options": [
+            {
+              "key": "overlayEnabled",
+              "label": "启用遮罩",
+              "type": "bool",
+              "default": false,
+              "overlay_control": true
+            },
+            {
+              "key": "overlayPath",
+              "label": "遮罩 PNG 路径",
+              "type": "string",
+              "default": "",
+              "overlay_control": true
+            },
+            {
+              "key": "overlayLayer",
+              "label": "遮罩层级",
+              "type": "enum",
+              "default": "above",
+              "choices": [
+                {"value": "above", "label": "游戏画面上层"},
+                {"value": "below", "label": "游戏画面下层"}
+              ],
+              "overlay_control": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "滤镜",
+      "pausePage": "display",
+      "displayTab": "滤镜",
+      "sections": [
+        {
+          "title": "",
+          "options": [
+            {
+              "key": "display.filter",
+              "label": "画面采样",
+              "type": "enum",
+              "default": "nearest",
+              "choices": [
+                {
+                  "value": "nearest",
+                  "label": "最近邻"
+                },
+                {
+                  "value": "linear",
+                  "label": "线性"
+                }
+              ]
+            },
+            {
+              "key": "display.shader.enabled",
+              "label": "滤镜开关",
+              "type": "enum",
+              "default": "0",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "display.shader.ndsType",
+              "label": "滤镜预设",
+              "type": "enum",
+              "default": "RetroArch_dot",
+              "max_length": 1024,
+              "choices": [
+                {
+                  "value": "RetroArch_dot",
+                  "label": "RetroArch_dot"
+                },
+                {
+                  "value": "RetroArch_dot-clear",
+                  "label": "RetroArch_dot-clear"
+                },
+                {
+                  "value": "RetroArch_xbrz-freescale",
+                  "label": "RetroArch_xbrz-freescale"
+                },
+                {
+                  "value": "RetroArch_lcd-grid-v2-nds-color",
+                  "label": "RetroArch_lcd-grid-v2-nds-color"
+                },
+                {
+                  "value": "DraStic_2XBR_v3.7C_1x",
+                  "label": "DraStic_2XBR_v3.7C_1x"
+                },
+                {
+                  "value": "DraStic_2XBR_v3.7C_2x",
+                  "label": "DraStic_2XBR_v3.7C_2x"
+                },
+                {
+                  "value": "DraStic_2XBR_v3.7C_3x(Full)",
+                  "label": "DraStic_2XBR_v3.7C_3x(Full)"
+                },
+                {
+                  "value": "DraStic_2XBR_v3.7c_Very High Configuration",
+                  "label": "DraStic_2XBR_v3.7c_Very High Configuration"
+                },
+                {
+                  "value": "DraStic_4XBR_v1.1_Low configuration",
+                  "label": "DraStic_4XBR_v1.1_Low configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v1.1_Low configuration",
+                  "label": "DraStic_5XBR_v1.1_Low configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v2.1_High configuration",
+                  "label": "DraStic_5XBR_v2.1_High configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.5a_Low Configuration",
+                  "label": "DraStic_5XBR_v3.5a_Low Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.5a_Very High Configuration",
+                  "label": "DraStic_5XBR_v3.5a_Very High Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.5b_Very High Configuration",
+                  "label": "DraStic_5XBR_v3.5b_Very High Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7_CRT + Low Configuration",
+                  "label": "DraStic_5XBR_v3.7_CRT + Low Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7_LCD3X + Low Configuration",
+                  "label": "DraStic_5XBR_v3.7_LCD3X + Low Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7_Low configuration",
+                  "label": "DraStic_5XBR_v3.7_Low configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7A + CRT_1x(Full)",
+                  "label": "DraStic_5XBR_v3.7A + CRT_1x(Full)"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7A + LCD3x_1x",
+                  "label": "DraStic_5XBR_v3.7A + LCD3x_1x"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7A + LCD3x_2x",
+                  "label": "DraStic_5XBR_v3.7A + LCD3x_2x"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7A + LCD3x_3x(Full)",
+                  "label": "DraStic_5XBR_v3.7A + LCD3x_3x(Full)"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7A_1x",
+                  "label": "DraStic_5XBR_v3.7A_1x"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7A_2x",
+                  "label": "DraStic_5XBR_v3.7A_2x"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7A_3x(Full)",
+                  "label": "DraStic_5XBR_v3.7A_3x(Full)"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7a_CRT + Low Configuration",
+                  "label": "DraStic_5XBR_v3.7a_CRT + Low Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7a_CRT + Very High Configuration",
+                  "label": "DraStic_5XBR_v3.7a_CRT + Very High Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7a_CRT + Very Low Configuration",
+                  "label": "DraStic_5XBR_v3.7a_CRT + Very Low Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7a_High Configuration",
+                  "label": "DraStic_5XBR_v3.7a_High Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7a_Low Configuration",
+                  "label": "DraStic_5XBR_v3.7a_Low Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7a_Very High Configuration",
+                  "label": "DraStic_5XBR_v3.7a_Very High Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7a_Very Low Configuration",
+                  "label": "DraStic_5XBR_v3.7a_Very Low Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7B_1x",
+                  "label": "DraStic_5XBR_v3.7B_1x"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7B_2x",
+                  "label": "DraStic_5XBR_v3.7B_2x"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7B_3x(Full)",
+                  "label": "DraStic_5XBR_v3.7B_3x(Full)"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7b_Very High Configuration",
+                  "label": "DraStic_5XBR_v3.7b_Very High Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7C + CRT_x1(Full)",
+                  "label": "DraStic_5XBR_v3.7C + CRT_x1(Full)"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7C + LCD3x_1x",
+                  "label": "DraStic_5XBR_v3.7C + LCD3x_1x"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7C + LCD3x_2x",
+                  "label": "DraStic_5XBR_v3.7C + LCD3x_2x"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7C + LCD3x_3x(Full)",
+                  "label": "DraStic_5XBR_v3.7C + LCD3x_3x(Full)"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7C_1x",
+                  "label": "DraStic_5XBR_v3.7C_1x"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7C_2x",
+                  "label": "DraStic_5XBR_v3.7C_2x"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7C_3x(Full)",
+                  "label": "DraStic_5XBR_v3.7C_3x(Full)"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7c_CRT + Very High Configuration",
+                  "label": "DraStic_5XBR_v3.7c_CRT + Very High Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v3.7c_Very High Configuration",
+                  "label": "DraStic_5XBR_v3.7c_Very High Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v4.0 + CRT_x1(Full)",
+                  "label": "DraStic_5XBR_v4.0 + CRT_x1(Full)"
+                },
+                {
+                  "value": "DraStic_5XBR_v4.0_1x(Full)",
+                  "label": "DraStic_5XBR_v4.0_1x(Full)"
+                },
+                {
+                  "value": "DraStic_5XBR_v4.0_CRT + Low Configuration",
+                  "label": "DraStic_5XBR_v4.0_CRT + Low Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v4.0_CRT + Very High Configuration",
+                  "label": "DraStic_5XBR_v4.0_CRT + Very High Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v4.0_High Configuration",
+                  "label": "DraStic_5XBR_v4.0_High Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v4.0_Low Configuration",
+                  "label": "DraStic_5XBR_v4.0_Low Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v4.0_Very High Configuration",
+                  "label": "DraStic_5XBR_v4.0_Very High Configuration"
+                },
+                {
+                  "value": "DraStic_5XBR_v4.0+ LCD3x_1x(Full)",
+                  "label": "DraStic_5XBR_v4.0+ LCD3x_1x(Full)"
+                },
+                {
+                  "value": "DraStic_crt",
+                  "label": "DraStic_crt"
+                },
+                {
+                  "value": "DraStic_CrtC",
+                  "label": "DraStic_CrtC"
+                },
+                {
+                  "value": "DraStic_CRT-Geom",
+                  "label": "DraStic_CRT-Geom"
+                },
+                {
+                  "value": "DraStic_CRT-Geom-no-Curvature",
+                  "label": "DraStic_CRT-Geom-no-Curvature"
+                },
+                {
+                  "value": "DraStic_Dot HD",
+                  "label": "DraStic_Dot HD"
+                },
+                {
+                  "value": "DraStic_Dot",
+                  "label": "DraStic_Dot"
+                },
+                {
+                  "value": "DraStic_Dot_d4",
+                  "label": "DraStic_Dot_d4"
+                },
+                {
+                  "value": "DraStic_Dot_d4_HD",
+                  "label": "DraStic_Dot_d4_HD"
+                },
+                {
+                  "value": "DraStic_Dot_hv4",
+                  "label": "DraStic_Dot_hv4"
+                },
+                {
+                  "value": "DraStic_Dot_hv4_HD",
+                  "label": "DraStic_Dot_hv4_HD"
+                },
+                {
+                  "value": "DraStic_HQ2X",
+                  "label": "DraStic_HQ2X"
+                },
+                {
+                  "value": "DraStic_hq4x",
+                  "label": "DraStic_hq4x"
+                },
+                {
+                  "value": "DraStic_lcd1x",
+                  "label": "DraStic_lcd1x"
+                },
+                {
+                  "value": "DraStic_lcd1x+natural_vision",
+                  "label": "DraStic_lcd1x+natural_vision"
+                },
+                {
+                  "value": "DraStic_lcd1x+nds_color",
+                  "label": "DraStic_lcd1x+nds_color"
+                },
+                {
+                  "value": "DraStic_lcd1x+nds_color+natural_vision",
+                  "label": "DraStic_lcd1x+nds_color+natural_vision"
+                },
+                {
+                  "value": "DraStic_LCD3x HD",
+                  "label": "DraStic_LCD3x HD"
+                },
+                {
+                  "value": "DraStic_LCD3x",
+                  "label": "DraStic_LCD3x"
+                },
+                {
+                  "value": "DraStic_Linear",
+                  "label": "DraStic_Linear"
+                },
+                {
+                  "value": "DraStic_Linear2X",
+                  "label": "DraStic_Linear2X"
+                },
+                {
+                  "value": "DraStic_Quilez",
+                  "label": "DraStic_Quilez"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0",
+                  "label": "DraStic_SABR_v3.0"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0_1x",
+                  "label": "DraStic_SABR_v3.0_1x"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0_2x(Full)",
+                  "label": "DraStic_SABR_v3.0_2x(Full)"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0_Optimized + LCD3x_1x",
+                  "label": "DraStic_SABR_v3.0_Optimized + LCD3x_1x"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0_Optimized + LCD3x_2x",
+                  "label": "DraStic_SABR_v3.0_Optimized + LCD3x_2x"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0_Optimized + LCD3x_3x(Full)",
+                  "label": "DraStic_SABR_v3.0_Optimized + LCD3x_3x(Full)"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0_Optimized",
+                  "label": "DraStic_SABR_v3.0_Optimized"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0_Optimized_1x",
+                  "label": "DraStic_SABR_v3.0_Optimized_1x"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0_Optimized_2x",
+                  "label": "DraStic_SABR_v3.0_Optimized_2x"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0_Optimized_3x(Full)",
+                  "label": "DraStic_SABR_v3.0_Optimized_3x(Full)"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0_Optimized_lq + LCD3x_1x",
+                  "label": "DraStic_SABR_v3.0_Optimized_lq + LCD3x_1x"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0_Optimized_lq + LCD3x_2x",
+                  "label": "DraStic_SABR_v3.0_Optimized_lq + LCD3x_2x"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0_Optimized_lq + LCD3x_3x(Full)",
+                  "label": "DraStic_SABR_v3.0_Optimized_lq + LCD3x_3x(Full)"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0_Optimized_lq_1x",
+                  "label": "DraStic_SABR_v3.0_Optimized_lq_1x"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0_Optimized_lq_2x",
+                  "label": "DraStic_SABR_v3.0_Optimized_lq_2x"
+                },
+                {
+                  "value": "DraStic_SABR_v3.0_Optimized_lq_3x(Full)",
+                  "label": "DraStic_SABR_v3.0_Optimized_lq_3x(Full)"
+                },
+                {
+                  "value": "DraStic_Scale_color_correction",
+                  "label": "DraStic_Scale_color_correction"
+                },
+                {
+                  "value": "DraStic_Scale2X",
+                  "label": "DraStic_Scale2X"
+                },
+                {
+                  "value": "DraStic_Scanline",
+                  "label": "DraStic_Scanline"
+                },
+                {
+                  "value": "DraStic_Scanlinesd",
+                  "label": "DraStic_Scanlinesd"
+                },
+                {
+                  "value": "DraStic_ScanlinesdColor",
+                  "label": "DraStic_ScanlinesdColor"
+                },
+                {
+                  "value": "DraStic_ScanlinesdColorX",
+                  "label": "DraStic_ScanlinesdColorX"
+                },
+                {
+                  "value": "DraStic_ScanlinesdX",
+                  "label": "DraStic_ScanlinesdX"
+                },
+                {
+                  "value": "DraStic_sharp_bilinear",
+                  "label": "DraStic_sharp_bilinear"
+                },
+                {
+                  "value": "DraStic_sharp_bilinear+natural_vision",
+                  "label": "DraStic_sharp_bilinear+natural_vision"
+                },
+                {
+                  "value": "DraStic_sharp_bilinear+nds_color",
+                  "label": "DraStic_sharp_bilinear+nds_color"
+                },
+                {
+                  "value": "DraStic_sharp_bilinear+nds_color+natural_vision",
+                  "label": "DraStic_sharp_bilinear+nds_color+natural_vision"
+                },
+                {
+                  "value": "DraStic_zfast",
+                  "label": "DraStic_zfast"
+                },
+                {
+                  "value": "DraStic_zfast_lcd",
+                  "label": "DraStic_zfast_lcd"
+                },
+                {
+                  "value": "DraStic_zfast_lcd_brightness",
+                  "label": "DraStic_zfast_lcd_brightness"
+                },
+                {
+                  "value": "DraStic_zfast_lcd+natural_vision",
+                  "label": "DraStic_zfast_lcd+natural_vision"
+                },
+                {
+                  "value": "DraStic_zfast_lcd+nds_color",
+                  "label": "DraStic_zfast_lcd+nds_color"
+                },
+                {
+                  "value": "DraStic_zfast_lcd+nds_color+natural_vision",
+                  "label": "DraStic_zfast_lcd+nds_color+natural_vision"
+                }
+              ],
+              "menu_list": true
+            }
+          ]
+        }
+      ],
+      "hostPlatforms": [
+        "switch"
+      ]
+    },
+    {
+      "name": "滤镜",
+      "pausePage": "display",
+      "displayTab": "滤镜",
+      "sections": [
+        {
+          "title": "",
+          "options": [
+            {
+              "key": "display.filter",
+              "label": "画面采样",
+              "type": "enum",
+              "default": "nearest",
+              "choices": [
+                {
+                  "value": "nearest",
+                  "label": "最近邻"
+                },
+                {
+                  "value": "linear",
+                  "label": "线性"
+                }
+              ]
+            },
+            {
+              "key": "display.shader.enabled",
+              "label": "滤镜开关",
+              "type": "enum",
+              "default": "0",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "desktop.filter.preset",
+              "label": "滤镜预设",
+              "type": "enum",
+              "default": "scanlines",
+              "max_length": 1024,
+              "choices": [
+                {
+                  "value": "scanlines",
+                  "label": "扫描线"
+                },
+                {
+                  "value": "grayscale",
+                  "label": "灰度"
+                }
+              ],
+              "menu_list": true
+            }
+          ]
+        }
+      ],
+      "hostPlatforms": [
+        "windows"
+      ]
     }
-  ]
+  ],
+  "binding_aliases": {
+    "PAD_LB": "L",
+    "PAD_RB": "R",
+    "PAD_LT": "ZL",
+    "PAD_RT": "ZR",
+    "PAD_LSB": "StickL",
+    "PAD_RSB": "StickR",
+    "PAD_START": "Plus",
+    "PAD_BACK": "Minus",
+    "PAD_UP": "Up",
+    "PAD_DOWN": "Down",
+    "PAD_LEFT": "Left",
+    "PAD_RIGHT": "Right",
+    "PAD_A": "A",
+    "PAD_B": "B",
+    "PAD_X": "X",
+    "PAD_Y": "Y",
+    "PAD_LEFTSTICKUP": "LStickUp",
+    "PAD_LEFTSTICKDOWN": "LStickDown",
+    "PAD_LEFTSTICKLEFT": "LStickLeft",
+    "PAD_LEFTSTICKRIGHT": "LStickRight",
+    "PAD_RIGHTSTICKUP": "RStickUp",
+    "PAD_RIGHTSTICKDOWN": "RStickDown",
+    "PAD_RIGHTSTICKLEFT": "RStickLeft",
+    "PAD_RIGHTSTICKRIGHT": "RStickRight",
+    "LB": "L",
+    "RB": "R",
+    "LT": "ZL",
+    "RT": "ZR",
+    "LSB": "StickL",
+    "RSB": "StickR",
+    "START": "Plus",
+    "BACK": "Minus",
+    "SELECT": "Minus",
+    "none": "None"
+  }
 }

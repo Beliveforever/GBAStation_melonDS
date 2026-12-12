@@ -1,7 +1,7 @@
 {
   "id": "melonds",
   "name": "melonDS",
-  "version": "1.0.6",
+  "version": "1.0.21",
   "nro": "woplay-melonds.nro",
   "settings": "../../config/cores/melonds/settings.json",
   "system_dir": "melonds",
@@ -22,9 +22,12 @@
     "ndsBottomOffsetY",
     "overlayEnabled",
     "overlayPath",
+    "overlayLayer",
     "display.filter",
     "display.shader.enabled",
-    "display.shader.ndsType"
+    "display.shader.ndsType",
+    "ndsSwapScreens",
+    "desktop.filter.preset"
   ],
   "systems": [
     {
@@ -37,6 +40,7 @@
     }
   ],
   "hostSessionVersion": 1,
+  "switchReturnVersion": 1,
   "profileStorageVersion": 1,
   "stateExtensions": [
     ".ss0",

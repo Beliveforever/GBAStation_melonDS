@@ -112,6 +112,7 @@ struct NdsCheatItem {
     int versionGroup = -1;
     bool expanded = false;
     bool enabled = false;
+    bool local = false;
     std::vector<std::uint32_t> words;
 };
 
@@ -144,6 +145,7 @@ public:
     void toggle();
     bool visible() const { return m_visible; }
     bool active() const;
+    bool bindingActive() const { return m_bindingActive; }
     bool linearFiltering() const { return m_display.linearFiltering; }
     bool integerScale() const { return m_display.integerScale; }
     int screenLayout() const { return m_display.layout; }
@@ -228,10 +230,12 @@ private:
 
 #ifdef WOPLAY_MODULE
     std::uint32_t m_sharedMenuTexture = 0;
+    std::uint32_t m_sharedMenuWidth = 0, m_sharedMenuHeight = 0;
 public:
     void releaseModuleMenu();
 private:
 #endif
+    bool m_bindingActive = false;
     bool m_visible = false;
     int m_selected = 0;
     FocusScope m_focusScope = FocusScope::Tabs;

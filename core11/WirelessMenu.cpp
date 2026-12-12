@@ -65,7 +65,8 @@ struct RoomMenu {
             auto bar=b.rect(10,143,b.width-20,35);b.box(bar,card,8);
             b.label(26,149,16,!status.message.empty()?status.message:status.rooms.empty()?"尚未发现房间，可手动输入地址":"选择房间即可加入",muted);
             ImGui::SetCursorScreenPos(b.point(10,190));
-            if(ImGui::BeginChild("nearby_rooms",{(b.width-20)*scale,185*scale},ImGuiChildFlags_NavFlattened,ImGuiWindowFlags_NoBackground)) {
+            if(ImGui::BeginChild("nearby_rooms",{(b.width-20)*scale,185*scale},ImGuiChildFlags_NavFlattened,
+                                 ImGuiWindowFlags_NoBackground|ImGuiWindowFlags_NoScrollbar)) {
                 Board list{scale,fonts.text};
                 for(size_t i=0;i<=status.rooms.size();++i) {
                     const auto* r=i?&status.rooms[i-1]:nullptr;

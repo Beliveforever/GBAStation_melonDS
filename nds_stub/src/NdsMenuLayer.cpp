@@ -2,6 +2,7 @@
 #include "tico_glass.h"
 #include "nds_stub/NdsGameLayer.hpp"
 #include "native_game.h"
+#include "nds_stub/NdsCheatDatabase.hpp"
 #endif
 #include "fulldex/Presentation.h"
 #include "nds_stub/NdsMenuLayer.hpp"
@@ -747,6 +748,7 @@ void NdsMenuLayer::open()
 void NdsMenuLayer::releaseModuleMenu()
 {
     close();
+    wo_glass_shutdown();
     if (m_sharedMenuTexture) Gfx::TextureDelete(m_sharedMenuTexture);
     m_sharedMenuTexture = 0;
 }
@@ -754,6 +756,7 @@ void NdsMenuLayer::releaseModuleMenu()
 
 void NdsMenuLayer::close()
 {
+    m_bindingActive = false;
 #ifdef WOPLAY_MODULE
     if (m_visible) wo_glass_end();
     m_visible = false;
@@ -1685,6 +1688,9 @@ NdsMenuResult NdsMenuLayer::update(std::uint64_t buttonsDown, std::uint64_t butt
 #ifdef WOPLAY_MODULE
     if (!m_visible) return {};
     WoPauseFrame frame{};
+    const auto [width, height] = Gfx::FramebufferSize();
+    frame.renderWidth = width;
+    frame.renderHeight = height;
     if(!screenPreviews_.empty()) {
         frame.placementCount=std::min<size_t>(placements_.size(),std::size(frame.placements));
         std::copy_n(placements_.begin(),frame.placementCount,frame.placements);
@@ -1692,22 +1698,42 @@ NdsMenuResult NdsMenuLayer::update(std::uint64_t buttonsDown, std::uint64_t butt
         frame.ndsScreens[1]=screenPreviews_.data()+256*192;
     }
     frame.manualSlots = m_slots.size();
+    std::array<const char*,10> previewPaths{};
     for (unsigned i = 0; i < frame.manualSlots; ++i)
-        if (m_slots[i].loadable) frame.occupied |= 1u << i;
+        if (m_slots[i].loadable) {
+            frame.occupied |= 1u << i;
+            previewPaths[i]=m_slots[i].thumbnailPath.c_str();
+        }
+    frame.statePreviewPaths=previewPaths.data();
     std::vector<WoMenuItem> codes;
     for (size_t i = 0; i < m_cheats.size(); ++i) {
         const auto& cheat = m_cheats[i];
-        if (cheat.type == NdsCheatItem::Type::Code)
-            codes.push_back({cheat.name.c_str(), cheat.enabled, int(i)});
+        codes.push_back({cheat.name.c_str(), cheat.enabled, int(i), cheat.local,
+                         cheat.depth, cheat.type == NdsCheatItem::Type::Category});
     }
-    frame.hasCheats = !codes.empty();
+    frame.hasCheats = true;
+    frame.cheatContext = this;
+    frame.addLocalCode=[](void* ctx,const char* name,const char* code)->int{
+        return AddLocalCheat(static_cast<NdsMenuLayer*>(ctx)->m_cheats,name,code);
+    };
     frame.cheats = codes.data();
     frame.cheatCount = codes.size();
     const auto* pixels = wo_glass_frame(&frame);
+    m_bindingActive = frame.bindingActive;
     if (!pixels) { close(); return {}; }
+    if (m_sharedMenuTexture && (m_sharedMenuWidth != width || m_sharedMenuHeight != height))
+    {
+        Gfx::PresentQueue.waitIdle();
+        Gfx::TextureDelete(m_sharedMenuTexture);
+        m_sharedMenuTexture = 0;
+    }
     if (!m_sharedMenuTexture)
-        m_sharedMenuTexture = Gfx::TextureCreate(960, 540, DkImageFormat_RGBA8_Unorm);
-    Gfx::TextureUpload(m_sharedMenuTexture, 0, 0, 960, 540, const_cast<uint8_t*>(pixels), 960 * 4);
+    {
+        m_sharedMenuTexture = Gfx::TextureCreate(width, height, DkImageFormat_RGBA8_Unorm);
+        m_sharedMenuWidth = width;
+        m_sharedMenuHeight = height;
+    }
+    Gfx::TextureUpload(m_sharedMenuTexture, 0, 0, width, height, const_cast<uint8_t*>(pixels), width * 4);
     switch (frame.action) {
         case WoResume: close(); break;
         case WoExit: return {NdsMenuAction::ExitGame};
@@ -1716,10 +1742,12 @@ NdsMenuResult NdsMenuLayer::update(std::uint64_t buttonsDown, std::uint64_t butt
         case WoLoad: return {NdsMenuAction::LoadState, frame.index - 1};
         case WoCheat: {
             auto& item = m_cheats.at(frame.index);
+            if (item.type != NdsCheatItem::Type::Code) break;
             item.enabled = !item.enabled;
             if (item.enabled && item.versionGroup >= 0)
                 for (auto& other : m_cheats)
-                    if (other.versionGroup != item.versionGroup) other.enabled = false;
+                    if (!other.local && other.versionGroup != item.versionGroup) other.enabled = false;
+            if(item.local && !SaveLocalCheats(m_cheats))item.enabled=!item.enabled;
             return {NdsMenuAction::CheatSettingsChanged};
         }
     }
@@ -2381,7 +2409,12 @@ void NdsMenuLayer::draw() const
 {
 #ifdef WOPLAY_MODULE
     if (m_visible && m_sharedMenuTexture)
-        Gfx::DrawRectangle(m_sharedMenuTexture, {0,0}, {1280,720}, {0,0}, {960,540}, {1,1,1,1});
+    {
+        Gfx::SetSampler(Gfx::sampler_Linear | Gfx::sampler_ClampToEdge);
+        Gfx::DrawRectangle(m_sharedMenuTexture, {0,0}, {1280,720}, {0,0},
+                           {float(m_sharedMenuWidth), float(m_sharedMenuHeight)}, {1,1,1,1});
+        Gfx::SetSampler(Gfx::sampler_Nearest | Gfx::sampler_ClampToEdge);
+    }
     return;
 #endif
     auto drawToastIfNeeded = [&]() {

@@ -848,7 +848,12 @@ void Init()
         VertexData[i] = DataHeap->Alloc(MaxVertices * sizeof(Vertex), alignof(Vertex));
         IndexData[i] = DataHeap->Alloc(MaxIndices * sizeof(u16), alignof(u16));
 
-        TextureStagingBuffer[i] = DataHeap->Alloc(1024*1024*8, DK_MEMBLOCK_ALIGNMENT);
+        constexpr u32 stagingBytes = 8 * 1024 * 1024
+#ifdef WOPLAY_MODULE
+            + 1920 * 1080 * 4
+#endif
+            ;
+        TextureStagingBuffer[i] = DataHeap->Alloc(stagingBytes, DK_MEMBLOCK_ALIGNMENT);
 
         ImageDescriptors[i] = DataHeap->Alloc(sizeof(dk::ImageDescriptor) * 1024, DK_IMAGE_DESCRIPTOR_ALIGNMENT);
         GfxLog("GBAStationNDSStub: Gfx frame resources alloc ok slot=%d", i);
@@ -978,21 +983,17 @@ void StartFrame()
     AnimationLastTimestamp = AnimationTimestamp;
 }
 
+std::array<u32, 2> FramebufferSize()
+{
+    if (appletGetOperationMode() == AppletOperationMode_Console)
+        return {1920, 1080};
+    return {1280, 720};
+}
+
 void EndFrame(Color clearColor, int rotation)
 {
     assert(ScissorStack.size() == 0);
-
-    u32 fbPixelWidth, fbPixelHeight;
-    if (appletGetOperationMode() == AppletOperationMode_Console)
-    {
-        fbPixelWidth = 1920;
-        fbPixelHeight = 1080;
-    }
-    else
-    {
-        fbPixelWidth = 1280;
-        fbPixelHeight = 720;
-    }
+    const auto [fbPixelWidth, fbPixelHeight] = FramebufferSize();
     Swapchain.setCrop(0, 0, fbPixelWidth, fbPixelHeight);
 
 

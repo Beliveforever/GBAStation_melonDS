@@ -918,6 +918,14 @@ void NdsGameLayer::drawScreens() const
                            m_menuFreezeWidth >= kDsWidth &&
                            m_menuFreezeHeight >= kDsHeight * 2;
 
+    const bool showOverlay=m_overlayEnabled&&m_overlayTexture!=0&&m_overlayWidth>0&&m_overlayHeight>0;
+    const auto drawOverlay=[&]{
+        Gfx::SetShaderMode(Gfx::shaderMode_Default);
+        Gfx::SetSampler(Gfx::sampler_Linear | Gfx::sampler_ClampToEdge);
+        Gfx::DrawRectangle(m_overlayTexture,{0,0},{kScreenWidth,kScreenHeight},
+                           {0,0},{float(m_overlayWidth),float(m_overlayHeight)},{1,1,1,1});
+    };
+    if(showOverlay&&m_overlayBelow)drawOverlay();
     const bool useShader = m_shaderEnabled;
     std::array<Gfx::NdsFilterPass, 4> passChain {};
     int passCount = 0;
@@ -1009,13 +1017,7 @@ void NdsGameLayer::drawScreens() const
     Gfx::SetNdsSourceScale(1.0f);
     Gfx::SetSampler(Gfx::sampler_Nearest | Gfx::sampler_ClampToEdge);
 
-    if (m_overlayEnabled && m_overlayTexture != 0 && m_overlayWidth > 0 && m_overlayHeight > 0)
-    {
-        Gfx::SetSampler(Gfx::sampler_Linear | Gfx::sampler_ClampToEdge);
-        const RectF output{0, 0, kScreenWidth, kScreenHeight};
-        drawScreenTexture({false,output,layoutBounds()},m_overlayTexture,
-                          {0,0,float(m_overlayWidth),float(m_overlayHeight)});
-    }
+    if(showOverlay&&!m_overlayBelow)drawOverlay();
     Gfx::SetSampler(Gfx::sampler_Nearest | Gfx::sampler_ClampToEdge);
     Gfx::SignalFence(m_renderer->FramebufferPresented[front]);
 }

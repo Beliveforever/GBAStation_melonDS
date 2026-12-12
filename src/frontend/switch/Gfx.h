@@ -187,6 +187,7 @@ enum
 bool LoadShader(const char* path, dk::Shader& out);
 
 void StartFrame();
+std::array<u32, 2> FramebufferSize();
 void EndFrame(Color clearColor, int rotation);
 void SkipTimestep();
 

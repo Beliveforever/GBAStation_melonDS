@@ -1,4 +1,5 @@
 #define SDL_MAIN_HANDLED
+#include "Cast.h"
 #include <SDL.h>
 #include <SDL_syswm.h>
 #include "nds_stub/NdsCheatDatabase.hpp"
@@ -31,6 +32,28 @@ namespace {
 using beiklive::nds_stub::NdsCheatItem;
 int setting(const char* key,int fallback) {
     return std::atoi(wo_option(key,std::to_string(fallback).c_str()));
+}
+enum class DisplayFilter { None, Scanlines, Grayscale };
+void uploadScreen(SDL_Texture* texture,const uint32_t* source,DisplayFilter filter) {
+    constexpr int width=256,height=192;
+    if(filter==DisplayFilter::None){
+        SDL_UpdateTexture(texture,nullptr,source,width*sizeof(uint32_t));
+        return;
+    }
+    void* target=nullptr;
+    int pitch=0;
+    if(SDL_LockTexture(texture,nullptr,&target,&pitch)!=0)return;
+    for(int y=0;y<height;++y){
+        auto* row=reinterpret_cast<uint32_t*>(static_cast<Uint8*>(target)+y*pitch);
+        for(int x=0;x<width;++x){
+            const auto rgb=source[y*width+x];
+            if(filter==DisplayFilter::Grayscale){
+                const auto luminance=(77*((rgb>>16)&255)+150*((rgb>>8)&255)+29*(rgb&255))>>8;
+                row[x]=luminance*0x010101;
+            }else row[x]=(y&1)?(rgb&0x00fefefe)>>1:rgb;
+        }
+    }
+    SDL_UnlockTexture(texture);
 }
 struct Panel { int screen, x, y, w, h; };
 std::vector<Panel> layout(const std::string& mode,int gap) {
@@ -80,15 +103,15 @@ struct View {
     }
 };
 struct DesktopControls {
-    enum Action { Menu=12, Save, Load, Lid, Microphone, Count };
+    enum Action { Menu=12, Save, Load, Lid, Microphone, Swap, Count };
     std::array<std::string, Count> bindings;
     std::array<bool, Count> previous{};
     void reload() {
         static const char* const names[]{"a","b","select","start","right","left","up","down","r","l","x","y",
-                                         "menu","save","load","lid","microphone"};
+                                         "menu","save","load","lid","microphone","swap"};
         static const char* const defaults[]{"A|Key:X","B|Key:Z","Minus|Key:RightShift","Plus|Key:Enter",
             "Right|LStickRight|Key:RightArrow","Left|LStickLeft|Key:LeftArrow","Up|LStickUp|Key:UpArrow","Down|LStickDown|Key:DownArrow",
-            "R|Key:W","L|Key:Q","X|Key:S","Y|Key:A","ZR+ZL|Key:F2","Key:F5","Key:F8","Key:L","Key:M"};
+            "R|Key:W","L|Key:Q","X|Key:S","Y|Key:A","ZR+ZL|Key:F2","Key:F5","Key:F8","Key:L","Key:M","None"};
         for (size_t i=0; i<bindings.size(); ++i)
             bindings[i]=wo_option((std::string("desktop.input.")+names[i]).c_str(),defaults[i]);
     }
@@ -150,6 +173,7 @@ extern "C" void GBAStationNDSStubLogLine(const char* line) { woplay_core_log(2,"
 int main() {
     if(!wo_open_game("melonds")) return 1;
     SDL_SetMainReady();
+    SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS,"permonitorv2");
     if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_AUDIO|SDL_INIT_GAMECONTROLLER)<0) {wo_finish(SDL_GetError());return 1;}
     Core11::Settings options;
     options.wirelessIdentityDirectory=(fs::u8path(wo_module_dir()).parent_path().parent_path()/"config/cores/melonds").u8string();
@@ -187,18 +211,37 @@ int main() {
     SDL_GameController* pad=nullptr;
     int slot=0;bool running=error.empty(),closed=false;
     auto caption=[&](const std::string& status){ SDL_SetWindowTitle(window,(std::string(wo_title())+" | "+status).c_str()); };
-    beiklive::nds_stub::NdsCheatLoadResult cheats;
+    auto cheats=beiklive::nds_stub::LoadUsrCheatDatForRom(wo_rom());
+    beiklive::nds_stub::LoadLocalCheats(cheats.items);
+    auto updateCheats=[&]{
+        std::vector<Core11::Cheat> active;
+        for(const auto& item:cheats.items)if(item.type==NdsCheatItem::Type::Code && item.enabled)
+            active.push_back({item.name,item.words});
+        Core11::Cheats(active);
+    };
+    updateCheats();
+    DisplayFilter displayFilter=DisplayFilter::None;
+    Uint32 fpsStart=SDL_GetTicks(),fpsFrames=0;
+    bool showFps=false;
     std::string loadedOverlay;
     SDL_Texture* overlay=nullptr;
     auto updateDisplay=[&]{
+        const bool enableFilter=setting("display.shader.enabled",0)!=0;
+        const bool gray=std::string_view(wo_option("desktop.filter.preset","scanlines"))=="grayscale";
+        displayFilter=enableFilter?(gray?DisplayFilter::Grayscale:DisplayFilter::Scanlines):DisplayFilter::None;
+        const auto sampling=std::string_view(wo_option("display.filter","nearest"))=="linear"?SDL_ScaleModeLinear:SDL_ScaleModeNearest;
+        for(auto* texture:screens)if(texture)SDL_SetTextureScaleMode(texture,sampling);
+        const bool fps=setting("display.showFps",0)!=0;
+        if(fps!=showFps){fpsStart=SDL_GetTicks();fpsFrames=0;showFps=fps;if(!fps)caption("Esc / F1 游戏菜单");}
         rotation=setting("ndsScreenOrientation",0)/90;
-        integer=setting("ndsIntegerScale",1);
         std::string mode=wo_option("ndsScreenLayout","priority_top");
         custom=mode=="custom";
+        integer=!custom && setting("ndsIntegerScale",1);
+        const bool swap=std::string(wo_option("ndsSwapScreens","false"))=="true";
         for(int i=0;i<2;++i) {
             const int alpha=custom?std::clamp(setting(i?"ndsBottomOpacity":"ndsTopOpacity",100),0,100):100;
-            SDL_SetTextureBlendMode(screens[i],alpha==100?SDL_BLENDMODE_NONE:SDL_BLENDMODE_BLEND);
-            SDL_SetTextureAlphaMod(screens[i],Uint8(alpha*255/100));
+            SDL_SetTextureBlendMode(screens[i^int(swap)],alpha==100?SDL_BLENDMODE_NONE:SDL_BLENDMODE_BLEND);
+            SDL_SetTextureAlphaMod(screens[i^int(swap)],Uint8(alpha*255/100));
         }
         panels=layout(mode,setting("ndsScreenGap",0));
         if(custom){
@@ -214,6 +257,7 @@ int main() {
                 panels.push_back({i,cx+int(number("OffsetX","0"))-w/2,cy+int(number("OffsetY","0"))-h/2,w,h});
             }
         }
+        if(swap) for(auto& panel:panels) panel.screen^=1;
         const std::string path=std::string(wo_option("overlayEnabled","false"))=="true"?wo_option("overlayPath",""):"";
         if(path!=loadedOverlay){
             SDL_DestroyTexture(overlay);overlay=nullptr;
@@ -232,14 +276,37 @@ int main() {
         int w,h;SDL_GetWindowSize(window,&w,&h);
         View view(panels,rotation,integer,std::max(1,w),std::max(1,h),custom);
         SDL_SetRenderDrawColor(renderer,0,0,0,255);SDL_RenderClear(renderer);
+        const bool below=std::string_view(wo_option("overlayLayer","above"))=="below";
+        const SDL_FRect overlayRect{0,0,float(w),float(h)};
+        if(overlay&&below)SDL_RenderCopyF(renderer,overlay,nullptr,&overlayRect);
         for(auto p:panels){auto rect=view.rect(p);SDL_RenderCopyExF(renderer,screens[p.screen],nullptr,&rect,rotation*90,nullptr,SDL_FLIP_NONE);}
-        if(overlay){
-            const float ow=float(rotation%2?h:w),oh=float(rotation%2?w:h);
-            const SDL_FRect rect{(w-ow)/2,(h-oh)/2,ow,oh};
-            SDL_RenderCopyExF(renderer,overlay,nullptr,&rect,rotation*90,nullptr,SDL_FLIP_NONE);
-        }
+        if(overlay&&!below)SDL_RenderCopyF(renderer,overlay,nullptr,&overlayRect);
     };
     updateDisplay();
+    const auto saveState=[&](int slot){
+        const auto path=stateFile(slot);
+        if(!Core11::SaveState(path))return false;
+        const auto preview=path+".bmp";
+        const auto temporary=preview+".tmp";
+        constexpr int width=256,height=192;
+        auto surface=std::unique_ptr<SDL_Surface,decltype(&SDL_FreeSurface)>(
+            SDL_CreateRGBSurfaceWithFormat(0,width,2*height,32,SDL_PIXELFORMAT_ARGB8888),SDL_FreeSurface);
+        std::error_code error;
+        const auto top=Core11::GetScreen(0).pixels;
+        const auto bottom=Core11::GetScreen(1).pixels;
+        if(surface&&top&&bottom){
+            for(int y=0;y<height*2;++y){
+                const auto source=(y<height?top:bottom)+width*(y%height);
+                auto* row=reinterpret_cast<uint32_t*>(static_cast<uint8_t*>(surface->pixels)+y*surface->pitch);
+                std::transform(source,source+width,row,[](uint32_t pixel){return pixel|0xFF000000u;});
+            }
+            if(SDL_SaveBMP(surface.get(),temporary.c_str())==0&&
+               MoveFileExW(fs::u8path(temporary).c_str(),fs::u8path(preview).c_str(),MOVEFILE_REPLACE_EXISTING))return true;
+        }
+        fs::remove(fs::u8path(temporary),error);
+        fs::remove(fs::u8path(preview),error);
+        return true;
+    };
     if(running) caption("Esc / F1 游戏菜单");
     const double period=double(SDL_GetPerformanceFrequency())/59.8261;
     double next=double(SDL_GetPerformanceCounter());
@@ -264,27 +331,34 @@ int main() {
                 callbacks.configure=[&](CoreActions& actions){
                     actions.capacity=[](SlotGroup g){return g==SlotGroup::Manual?10:0;};
                     actions.state=[&](SlotGroup,int i){StateSlot entry;entry.occupied=fs::is_regular_file(fs::u8path(stateFile(i-1)));return entry;};
+                    actions.statePreviewPath=[&](SlotGroup,int i){return stateFile(i-1)+".bmp";};
                     actions.command=[&](CoreCommand cmd,SlotGroup,int i){
-                        if(cmd==CoreCommand::SaveState) Core11::SaveState(stateFile(i-1));
+                        if(cmd==CoreCommand::SaveState) saveState(i-1);
                         if(cmd==CoreCommand::LoadState) Core11::LoadState(stateFile(i-1));
-                        if(cmd==CoreCommand::DeleteState) fs::remove(fs::u8path(stateFile(i-1)));
+                        if(cmd==CoreCommand::DeleteState){
+                            fs::remove(fs::u8path(stateFile(i-1)));
+                            std::error_code error;
+                            fs::remove(fs::u8path(stateFile(i-1)+".bmp"),error);
+                        }
+                    };
+                    actions.addLocalCode=[&](const std::string& name,const std::string& code){
+                        return beiklive::nds_stub::AddLocalCheat(cheats.items,name,code);
                     };
                     actions.cheats=[&]{
-                        if(!cheats.databaseFound) cheats=beiklive::nds_stub::LoadUsrCheatDatForRom(wo_rom());
                         std::vector<CheatEntry> entries;
-                        for(const auto& item:cheats.items) if(item.type==NdsCheatItem::Type::Code) entries.push_back({item.name,item.enabled});
+                        for(const auto& item:cheats.items)
+                            entries.push_back({item.name,item.enabled,{},false,item.local,item.depth,
+                                               item.type==NdsCheatItem::Type::Category});
                         return entries;
                     };
                     actions.toggleCheat=[&](int index){
-                        for(auto& item:cheats.items) if(item.type==NdsCheatItem::Type::Code && index--==0){
-                            item.enabled=!item.enabled;
-                            if(item.enabled && item.versionGroup>=0) for(auto& other:cheats.items)
-                                if(other.versionGroup!=item.versionGroup) other.enabled=false;
-                            break;
-                        }
-                        std::vector<Core11::Cheat> active;
-                        for(const auto& item:cheats.items) if(item.type==NdsCheatItem::Type::Code && item.enabled) active.push_back({item.name,item.words});
-                        Core11::Cheats(active);
+                        auto& item=cheats.items.at(index);
+                        if(item.type!=NdsCheatItem::Type::Code)return;
+                        item.enabled=!item.enabled;
+                        if(item.enabled && item.versionGroup>=0) for(auto& other:cheats.items)
+                            if(!other.local && other.versionGroup!=item.versionGroup) other.enabled=false;
+                        if(item.local && !beiklive::nds_stub::SaveLocalCheats(cheats.items))item.enabled=!item.enabled;
+                        updateCheats();
                     };
                 };
                 SDL_SysWMinfo wm{};
@@ -324,7 +398,11 @@ int main() {
                 auto key=event.key.keysym.sym;
                 if(key>=SDLK_0 && key<=SDLK_9) {slot=int(key-SDLK_0);caption("槽位 "+std::to_string(slot));}
             }
-            if(controls.pressed(DesktopControls::Save,pad)) caption(Core11::SaveState(stateFile(slot))?"存档成功":"存档失败");
+            if(controls.pressed(DesktopControls::Swap,pad)){
+                const bool swapped=std::string(wo_option("ndsSwapScreens","false"))=="true";
+                if(wo_save_option("ndsSwapScreens",swapped?"false":"true",0))updateDisplay();
+            }
+            if(controls.pressed(DesktopControls::Save,pad)) caption(saveState(slot)?"存档成功":"存档失败");
             if(controls.pressed(DesktopControls::Load,pad)) caption(Core11::LoadState(stateFile(slot))?"读档成功":"读档失败");
             if(controls.pressed(DesktopControls::Lid,pad)) {closed=!closed;Core11::Lid(closed);}
             if(controls.pressed(DesktopControls::Microphone,pad) && !mic) {auto mono=audio;mono.freq=44100;mono.channels=1;mic=SDL_OpenAudioDevice(nullptr,1,&mono,nullptr,0);if(mic)SDL_PauseAudioDevice(mic,0);}
@@ -339,19 +417,30 @@ int main() {
         if(SDL_GetMouseState(&x,&y)&SDL_BUTTON_LMASK) view.touch(x,y);else Core11::Touch(-1,-1);
         Core11::Keys(controls.mask(pad));
         std::array<int16_t,4096> samples;
-        if(mic){auto bytes=SDL_DequeueAudio(mic,samples.data(),1800);Core11::Microphone(samples.data(),int(bytes/2));}
+        constexpr int remoteMicSamples=737;
+        if(Core11::Cast::readMicrophone(samples.data(),remoteMicSamples))
+            Core11::Microphone(samples.data(),remoteMicSamples);
+        else if(mic){auto bytes=SDL_DequeueAudio(mic,samples.data(),1800);Core11::Microphone(samples.data(),int(bytes/2));}
+        else Core11::Microphone(nullptr,0);
         if(!Core11::Run()) break;
+        Core11::Cast::frame(Core11::GetScreen(0).pixels,Core11::GetScreen(1).pixels);
         int frames=Core11::Audio(samples.data(),int(samples.size()/2));
         if(out && frames>0 && SDL_GetQueuedAudioSize(out)<32823*4/8) SDL_QueueAudio(out,samples.data(),frames*4);
         SDL_RenderClear(renderer);
-        for(int i=0;i<2;++i) if(auto pixels=Core11::GetScreen(i).pixels) SDL_UpdateTexture(screens[i],nullptr,pixels,256*4);
+        for(int i=0;i<2;++i) if(auto pixels=Core11::GetScreen(i).pixels) uploadScreen(screens[i],pixels,displayFilter);
         paint();
         SDL_RenderPresent(renderer);
+        if(showFps){
+            ++fpsFrames;
+            const Uint32 now=SDL_GetTicks(),elapsed=now-fpsStart;
+            if(elapsed>=1000){caption(std::to_string((1000*fpsFrames+elapsed/2)/elapsed)+" FPS");fpsStart=now;fpsFrames=0;}
+        }
         next+=period;
         auto now=double(SDL_GetPerformanceCounter());
         if(now<next) SDL_Delay(Uint32((next-now)*1000/SDL_GetPerformanceFrequency()));
         else if(now-next>period*4) next=now;
     }
+    Core11::Cast::stop();
     Core11::Stop();
     if(pad) SDL_GameControllerClose(pad);
     if(mic) SDL_CloseAudioDevice(mic);

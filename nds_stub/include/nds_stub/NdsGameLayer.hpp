@@ -72,6 +72,7 @@ public:
     void setCustomLayoutSettings(const NdsCustomLayoutSettings& settings) { m_customLayout = settings; }
     const NdsCustomLayoutSettings& customLayoutSettings() const { return m_customLayout; }
     void setOverlayEnabled(bool enabled) { m_overlayEnabled = enabled; }
+    void setOverlayBelow(bool below) { m_overlayBelow = below; }
     bool overlayEnabled() const { return m_overlayEnabled; }
     void setOverlayTexture(std::uint32_t texture, int width, int height);
     void clearOverlayTexture();
@@ -121,6 +122,7 @@ private:
     float m_screenGap = 0.0f;
     NdsCustomLayoutSettings m_customLayout {};
     bool m_overlayEnabled = false;
+    bool m_overlayBelow = false;
     std::uint32_t m_overlayTexture = 0;
     int m_overlayWidth = 0;
     int m_overlayHeight = 0;

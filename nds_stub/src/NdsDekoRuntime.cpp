@@ -7,6 +7,9 @@
 #include "nds_stub/NdsCheatDatabase.hpp"
 #include "nds_stub/NdsGameLayer.hpp"
 #include "nds_stub/NdsMenuLayer.hpp"
+#ifdef WOPLAY_NDS_CAST
+#include "Cast.h"
+#endif
 #include "nds_stub/NdsLanguage.hpp"
 #include "nds_stub/NdsShaderCatalog.hpp"
 #include "nds_stub/NdsUiAudio.hpp"
@@ -1326,6 +1329,12 @@ bool loadPngTextureFromFile(const std::string& path, std::uint32_t& texture, int
     texture = 0;
     width = 0;
     height = 0;
+    unsigned char* pixels=nullptr;
+    int comp=4;
+    std::string openedPath=path;
+#ifdef WOPLAY_MODULE
+    pixels=wo_load_overlay_rgba(path.c_str(),&width,&height);
+#else
     if (path.empty() || !endsWithNoCase(path, ".png"))
         return false;
 
@@ -1340,7 +1349,7 @@ bool loadPngTextureFromFile(const std::string& path, std::uint32_t& texture, int
     };
 
     FILE* fp = nullptr;
-    std::string openedPath;
+
     for (const auto& candidate : makePathCandidates(path))
     {
         beiklive::nds_stub::appendStubLog("GBAStationNDSStub: png open try path=%s", candidate.c_str());
@@ -1413,13 +1422,14 @@ bool loadPngTextureFromFile(const std::string& path, std::uint32_t& texture, int
         return false;
     }
 
-    int comp = 0;
+    comp = 0;
     beiklive::nds_stub::appendStubLog("GBAStationNDSStub: png decode file begin path=%s", openedPath.c_str());
-    unsigned char* pixels = stbi_load(openedPath.c_str(),
+    pixels = stbi_load(openedPath.c_str(),
                                       &width,
                                       &height,
                                       &comp,
                                       4);
+#endif
     if (!pixels || width <= 0 || height <= 0 || width > 4096 || height > 4096)
     {
         if (pixels)
@@ -1722,36 +1732,36 @@ struct InputSnapshot {
 u64 hidFromToken(const std::string& token)
 {
     const std::string t = upper(trim(token));
-    if (t == "PAD_A") return HidNpadButton_A;
-    if (t == "PAD_B") return HidNpadButton_B;
-    if (t == "PAD_X") return HidNpadButton_X;
-    if (t == "PAD_Y") return HidNpadButton_Y;
-    if (t == "PAD_LB" || t == "LB") return HidNpadButton_L;
-    if (t == "PAD_RB" || t == "RB") return HidNpadButton_R;
-    if (t == "PAD_LT" || t == "LT") return HidNpadButton_ZL;
-    if (t == "PAD_RT" || t == "RT") return HidNpadButton_ZR;
-    if (t == "PAD_LSB" || t == "LSB") return HidNpadButton_StickL;
-    if (t == "PAD_RSB" || t == "RSB") return HidNpadButton_StickR;
-    if (t == "PAD_START" || t == "START") return HidNpadButton_Plus;
-    if (t == "PAD_BACK" || t == "BACK" || t == "SELECT") return HidNpadButton_Minus;
-    if (t == "PAD_UP") return HidNpadButton_Up;
-    if (t == "PAD_DOWN") return HidNpadButton_Down;
-    if (t == "PAD_LEFT") return HidNpadButton_Left;
-    if (t == "PAD_RIGHT") return HidNpadButton_Right;
+    if (t == "A" || t == "PAD_A") return HidNpadButton_A;
+    if (t == "B" || t == "PAD_B") return HidNpadButton_B;
+    if (t == "X" || t == "PAD_X") return HidNpadButton_X;
+    if (t == "Y" || t == "PAD_Y") return HidNpadButton_Y;
+    if (t == "L" || t == "PAD_LB" || t == "LB") return HidNpadButton_L;
+    if (t == "R" || t == "PAD_RB" || t == "RB") return HidNpadButton_R;
+    if (t == "ZL" || t == "PAD_LT" || t == "LT") return HidNpadButton_ZL;
+    if (t == "ZR" || t == "PAD_RT" || t == "RT") return HidNpadButton_ZR;
+    if (t == "STICKL" || t == "PAD_LSB" || t == "LSB") return HidNpadButton_StickL;
+    if (t == "STICKR" || t == "PAD_RSB" || t == "RSB") return HidNpadButton_StickR;
+    if (t == "PLUS" || t == "PAD_START" || t == "START") return HidNpadButton_Plus;
+    if (t == "MINUS" || t == "PAD_BACK" || t == "BACK" || t == "SELECT") return HidNpadButton_Minus;
+    if (t == "UP" || t == "PAD_UP") return HidNpadButton_Up;
+    if (t == "DOWN" || t == "PAD_DOWN") return HidNpadButton_Down;
+    if (t == "LEFT" || t == "PAD_LEFT") return HidNpadButton_Left;
+    if (t == "RIGHT" || t == "PAD_RIGHT") return HidNpadButton_Right;
     return 0;
 }
 
 std::uint32_t virtualFromToken(const std::string& token)
 {
     const std::string t = upper(trim(token));
-    if (t == "PAD_LEFTSTICKUP") return VirtualLeftStickUp;
-    if (t == "PAD_LEFTSTICKDOWN") return VirtualLeftStickDown;
-    if (t == "PAD_LEFTSTICKLEFT") return VirtualLeftStickLeft;
-    if (t == "PAD_LEFTSTICKRIGHT") return VirtualLeftStickRight;
-    if (t == "PAD_RIGHTSTICKUP") return VirtualRightStickUp;
-    if (t == "PAD_RIGHTSTICKDOWN") return VirtualRightStickDown;
-    if (t == "PAD_RIGHTSTICKLEFT") return VirtualRightStickLeft;
-    if (t == "PAD_RIGHTSTICKRIGHT") return VirtualRightStickRight;
+    if (t == "LSTICKUP" || t == "PAD_LEFTSTICKUP") return VirtualLeftStickUp;
+    if (t == "LSTICKDOWN" || t == "PAD_LEFTSTICKDOWN") return VirtualLeftStickDown;
+    if (t == "LSTICKLEFT" || t == "PAD_LEFTSTICKLEFT") return VirtualLeftStickLeft;
+    if (t == "LSTICKRIGHT" || t == "PAD_LEFTSTICKRIGHT") return VirtualLeftStickRight;
+    if (t == "RSTICKUP" || t == "PAD_RIGHTSTICKUP") return VirtualRightStickUp;
+    if (t == "RSTICKDOWN" || t == "PAD_RIGHTSTICKDOWN") return VirtualRightStickDown;
+    if (t == "RSTICKLEFT" || t == "PAD_RIGHTSTICKLEFT") return VirtualRightStickLeft;
+    if (t == "RSTICKRIGHT" || t == "PAD_RIGHTSTICKRIGHT") return VirtualRightStickRight;
     return 0;
 }
 
@@ -1763,8 +1773,11 @@ InputCombo parseCombo(const std::string& comboText)
         const std::string token = upper(part);
         if (token == "NONE")
             return {};
-        combo.hid |= hidFromToken(token);
-        combo.virtualBits |= virtualFromToken(token);
+        const auto hid = hidFromToken(token);
+        const auto stick = virtualFromToken(token);
+        if (!hid && !stick) return {};
+        combo.hid |= hid;
+        combo.virtualBits |= stick;
     }
     return combo;
 }
@@ -2808,7 +2821,7 @@ int RunDekoRuntime(const DekoRunOptions& options)
     initialDisplay.customLayout = options.customLayout;
     menuLayer.setDisplaySettings(initialDisplay);
     gameLayer.setLinearFiltering(initialDisplay.linearFiltering);
-    gameLayer.setIntegerScale(initialDisplay.integerScale);
+    gameLayer.setIntegerScale(initialDisplay.integerScale && initialDisplay.layout != layoutIndexFromId("custom"));
     gameLayer.setScreenLayout(initialDisplay.layout);
     gameLayer.setOrientation(initialDisplay.orientation);
     gameLayer.setScreenGap(static_cast<float>(initialDisplay.screenGap));
@@ -2826,6 +2839,9 @@ int RunDekoRuntime(const DekoRunOptions& options)
     bool appliedOverlayEnabled = false;
     std::string appliedOverlayPath;
     auto reloadOverlayTexture = [&](const NdsDisplaySettings& display) {
+#ifdef WOPLAY_MODULE
+        gameLayer.setOverlayBelow(std::string_view(wo_option("overlayLayer","above"))=="below");
+#endif
         const bool wantOverlay = display.overlayEnabled && !display.overlayPath.empty();
         const std::string wantPath = wantOverlay ? display.overlayPath : std::string();
         if (appliedOverlayValid &&
@@ -2942,6 +2958,9 @@ int RunDekoRuntime(const DekoRunOptions& options)
                   static_cast<int>(cheatLoad.items.size()),
                   cheatLoad.skippedInvalidCodes,
                   elapsedMs(checkpointBegin));
+#ifdef WOPLAY_MODULE
+    LoadLocalCheats(cheatLoad.items);
+#endif
     menuLayer.setCheatItems(cheatLoad.items);
     bool cheatApplyPending = false;
 #ifdef GBAS_CORE11
@@ -2982,7 +3001,8 @@ int RunDekoRuntime(const DekoRunOptions& options)
     bool fastForwardToggle = false;
     bool runtimePaused = false;
     bool muted = false;
-    bool screensSwapped = false;
+    bool screensSwapped = inputConfig.value("ndsSwapScreens","false")=="true";
+    gameLayer.setScreensSwapped(screensSwapped);
     bool micBlowActive = false;
     bool pointerMode = false;
     bool pointerClickHeld = false;
@@ -3164,7 +3184,7 @@ int RunDekoRuntime(const DekoRunOptions& options)
         const InputSnapshot input = makeInputSnapshot(pad, previousVirtualHeld);
         const bool touchHeld = touchScreenPressed();
 
-        if (anyComboDown(inputConfig.button("nds.hotkey.menu.pad"), input))
+        if (!menuLayer.bindingActive() && anyComboDown(inputConfig.button("nds.hotkey.menu.pad"), input))
         {
             const bool wasVisible = menuLayer.visible();
             if (!wasVisible)
@@ -3219,6 +3239,9 @@ int RunDekoRuntime(const DekoRunOptions& options)
             if (anyComboDown(inputConfig.button("nds.hotkey.swap_screens.pad"), input))
             {
                 screensSwapped = !screensSwapped;
+#ifdef WOPLAY_MODULE
+                wo_save_option("ndsSwapScreens",screensSwapped?"true":"false",0);
+#endif
                 gameLayer.setScreensSwapped(screensSwapped);
                 appendStubLog("GBAStationNDSStub: swap screens=%d", screensSwapped ? 1 : 0);
             }
@@ -3331,6 +3354,8 @@ int RunDekoRuntime(const DekoRunOptions& options)
         else if (menuAction == NdsMenuAction::ReloadModuleSettings)
         {
             inputConfig.load();
+            screensSwapped = inputConfig.value("ndsSwapScreens","false")=="true";
+            gameLayer.setScreensSwapped(screensSwapped);
             auto display = menuLayer.displaySettings();
             display.linearFiltering = inputConfig.value("display.filter","nearest") == "linear";
             display.layout = layoutIndexFromId(inputConfig.value("ndsScreenLayout","priority_top"));
@@ -3356,7 +3381,7 @@ int RunDekoRuntime(const DekoRunOptions& options)
             display.customLayout.bottomOffsetY = inputConfig.floatValue("ndsBottomOffsetY",0);
             menuLayer.setDisplaySettings(display);
             gameLayer.setLinearFiltering(display.linearFiltering);
-            gameLayer.setIntegerScale(display.integerScale);
+            gameLayer.setIntegerScale(display.integerScale && display.layout != layoutIndexFromId("custom"));
             gameLayer.setScreenLayout(display.layout);
             gameLayer.setOrientation(display.orientation);
             gameLayer.setScreenGap(display.screenGap);
@@ -3374,7 +3399,7 @@ int RunDekoRuntime(const DekoRunOptions& options)
                     menuLayer.showToast(NDS_L("无法保存画面设置"));
             }
             gameLayer.setLinearFiltering(menuLayer.linearFiltering());
-            gameLayer.setIntegerScale(menuLayer.integerScale());
+            gameLayer.setIntegerScale(menuLayer.integerScale() && menuLayer.screenLayout() != layoutIndexFromId("custom"));
             gameLayer.setScreenLayout(menuLayer.screenLayout());
             gameLayer.setOrientation(menuLayer.displaySettings().orientation);
             gameLayer.setScreenGap(static_cast<float>(menuLayer.displaySettings().screenGap));
@@ -3651,13 +3676,24 @@ int RunDekoRuntime(const DekoRunOptions& options)
         int framesRan = 0;
         for (int i = 0; i < framesToRun && !emulationPaused; ++i)
         {
+#ifdef WOPLAY_NDS_CAST
+            s16 remoteMic[737];
+            if (Core11::Cast::readMicrophone(remoteMic,std::size(remoteMic)))
+                NDS::MicInputFrame(remoteMic,std::size(remoteMic));
+            else
+#endif
             if (micBlowActive)
                 feedMicBlow();
             else
                 feedMicSilence();
 #ifdef GBAS_CORE11
             if(!Core11::Run()) { running=false; break; }
-            if(i+1==framesToRun) deko2d->Present();
+            if(i+1==framesToRun) {
+#ifdef WOPLAY_NDS_CAST
+                Core11::Cast::frame(Core11::GetScreen(0).pixels,Core11::GetScreen(1).pixels);
+#endif
+                deko2d->Present();
+            }
 #else
             NDS::RunFrame();
 #endif
@@ -3940,12 +3976,18 @@ int RunDekoRuntime(const DekoRunOptions& options)
     NDSCart::FlushSRAMFile();
 #endif
 
+    // The last submitted frame may still reference the menu and game textures.
+    Gfx::PresentQueue.waitIdle();
+    Gfx::EmuQueue.waitIdle();
 #ifdef WOPLAY_MODULE
     menuLayer.releaseModuleMenu();
 #endif
     releaseStateSlotTextures(stateSlots);
     gameLayer.deinit();
 #ifdef GBAS_CORE11
+#ifdef WOPLAY_NDS_CAST
+    Core11::Cast::stop();
+#endif
     Core11::Stop();
     video.reset();
 #else
@@ -3955,8 +3997,13 @@ int RunDekoRuntime(const DekoRunOptions& options)
     Gfx::DeInit();
     romfsExit();
 
-    if (pendingReturn)
+    if (pendingReturn) {
+#ifdef WOPLAY_MODULE
+        wo_schedule_return();
+#else
         setReturnNro(options.returnNroPath);
+#endif
+    }
 
     appendStubLog("GBAStationNDSStub: Deko runtime exit requested=%d pendingReturn=%d target=%s",
                   exitRequested ? 1 : 0,

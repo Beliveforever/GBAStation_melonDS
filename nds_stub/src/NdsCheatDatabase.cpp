@@ -9,6 +9,8 @@
 #include <filesystem>
 #ifdef WOPLAY_MODULE
 #include "native_game.h"
+#include <nlohmann/json.hpp>
+#include <sstream>
 #endif
 #include <limits>
 #include <string>
@@ -27,7 +29,7 @@ constexpr std::size_t kMaxStringBytes = 1024u * 1024u;
 struct DatEntryInfo {
     std::uint32_t gameCode = 0;
     std::uint32_t checksum = 0;
-    std::uint32_t offset = 0;
+    std::uint64_t offset = 0;
 };
 
 struct CategoryFrame {
@@ -103,6 +105,7 @@ bool getFileSize(std::ifstream& file, std::uint64_t& size)
 std::string findUsrCheatDat()
 {
 #ifdef WOPLAY_MODULE
+    if (const char* shared=wo_nds_firmware("usrcheat.dat")) return shared;
     const auto database = std::filesystem::u8path(wo_system_dir()) / "usrcheat.dat";
     if (std::ifstream(database, std::ios::binary))
         return database.u8string();
@@ -122,10 +125,14 @@ std::string findUsrCheatDat()
     return {};
 }
 
-bool readNtString(std::istream& input, std::string& text)
+bool readNtString(std::istream& input, std::uint64_t end, std::string& text)
 {
     text.clear();
-    for (std::size_t i = 0; i < kMaxStringBytes; ++i)
+    std::uint64_t pos = 0;
+    if (!streamPosition(input, pos) || pos >= end)
+        return false;
+    const auto limit = std::min<std::uint64_t>(end - pos, kMaxStringBytes);
+    for (std::uint64_t i = 0; i < limit; ++i)
     {
         char ch = 0;
         if (!input.get(ch))
@@ -161,7 +168,7 @@ void consumeParentSlot(std::vector<CategoryFrame>& stack)
 }
 
 bool parseItems(std::istream& input,
-                std::uint64_t fileSize,
+                std::uint64_t recordEnd,
                 std::uint32_t count,
                 std::vector<NdsCheatItem>& out,
                 int& skippedInvalidCodes)
@@ -170,20 +177,31 @@ bool parseItems(std::istream& input,
 
     for (std::uint32_t i = 0; i < count; ++i)
     {
+        std::uint64_t start = 0;
         std::uint32_t flags = 0;
-        if (!readLe32(input, flags))
+        if (!streamPosition(input, start) || start > recordEnd ||
+            recordEnd - start < sizeof(flags) || !readLe32(input, flags))
             return false;
 
         const std::uint32_t totalLen = flags & 0x00FFFFFFu;
-        const bool isCategory = (flags & (1u << 28)) != 0;
+        const bool isCategory = (flags & 0xF0000000u) == 0x10000000u;
         const bool enabled = (flags & (1u << 24)) != 0;
+        const std::uint64_t itemEnd = isCategory ? recordEnd : start + 4u + std::uint64_t(totalLen) * 4u;
+        if (itemEnd > recordEnd)
+            return false;
 
         std::string rawName;
         std::string desc;
-        if (!readNtString(input, rawName) ||
-            !readNtString(input, desc) ||
-            !align4(input, fileSize))
-            return false;
+        if (!readNtString(input, itemEnd, rawName) ||
+            !readNtString(input, itemEnd, desc) ||
+            !align4(input, itemEnd))
+        {
+            if (isCategory || !seekTo(input, itemEnd))
+                return false;
+            ++skippedInvalidCodes;
+            consumeParentSlot(categoryStack);
+            continue;
+        }
 
         std::string name = rawName;
         if (name.empty())
@@ -194,8 +212,13 @@ bool parseItems(std::istream& input,
 
         if (isCategory)
         {
-            if (totalLen == 0 || totalLen >= 0x10000u)
+            if (totalLen > count - i - 1)
                 return false;
+            if (!totalLen)
+            {
+                consumeParentSlot(categoryStack);
+                continue;
+            }
 
             NdsCheatItem item;
             item.type = NdsCheatItem::Type::Category;
@@ -211,22 +234,16 @@ bool parseItems(std::istream& input,
         }
 
         std::uint32_t codeLen = 0;
-        if (!readLe32(input, codeLen))
-            return false;
-
-        std::uint32_t expectedLen = static_cast<std::uint32_t>(rawName.length() + 1 + desc.length() + 1);
-        expectedLen = ((expectedLen + 3u) >> 2) + 1u + codeLen;
-        const std::uint64_t codeBytes = static_cast<std::uint64_t>(codeLen) * 4u;
-        if (expectedLen != totalLen ||
-            codeLen > kMaxCodeWords)
-            return false;
-
-        if ((codeLen & 1u) != 0)
+        std::uint64_t wordCountPosition = 0;
+        if (!streamPosition(input, wordCountPosition) || wordCountPosition > itemEnd ||
+            itemEnd - wordCountPosition < 4 ||
+            !readLe32(input, codeLen) || !codeLen || (codeLen & 1u) || codeLen > kMaxCodeWords ||
+            std::uint64_t(codeLen) * 4u > itemEnd - wordCountPosition - 4u)
         {
-            if (!skipBytes(input, codeBytes, fileSize))
+            if (!seekTo(input, itemEnd))
                 return false;
             ++skippedInvalidCodes;
-            appendStubLog("GBAStationNDSStub: usrcheat skipped odd codeLen=%u item=%u name=%s",
+            appendStubLog("GBAStationNDSStub: usrcheat skipped invalid codeLen=%u item=%u name=%s",
                           codeLen,
                           i,
                           name.c_str());
@@ -241,13 +258,10 @@ bool parseItems(std::istream& input,
         item.depth = depth;
         item.enabled = enabled;
         item.words.resize(codeLen);
-        if (codeBytes > 0)
-        {
-            input.read(reinterpret_cast<char*>(item.words.data()),
-                       static_cast<std::streamsize>(codeBytes));
-            if (!input)
-                return false;
-        }
+        input.read(reinterpret_cast<char*>(item.words.data()),
+                   static_cast<std::streamsize>(std::uint64_t(codeLen) * 4u));
+        if (!input || !seekTo(input, itemEnd))
+            return false;
         out.push_back(std::move(item));
         consumeParentSlot(categoryStack);
     }
@@ -255,25 +269,27 @@ bool parseItems(std::istream& input,
 }
 
 bool parseCheatsAtOffset(std::ifstream& file,
-                         std::uint64_t fileSize,
+                         std::uint64_t recordEnd,
                          const DatEntryInfo& info,
                          NdsCheatLoadResult& result)
 {
-    if (info.offset < kDatHeaderSize || info.offset >= fileSize || !seekTo(file, info.offset))
+    if (info.offset < kDatHeaderSize || info.offset >= recordEnd || !seekTo(file, info.offset))
         return false;
 
-    if (!readNtString(file, result.gameName) || !align4(file, fileSize))
+    if (!readNtString(file, recordEnd, result.gameName) || !align4(file, recordEnd))
         return false;
 
     std::uint32_t flags = 0;
-    if (!readLe32(file, flags) || !skipBytes(file, 32, fileSize))
+    std::uint64_t headerEnd = 0;
+    if (!streamPosition(file, headerEnd) || headerEnd > recordEnd || recordEnd - headerEnd < 36 ||
+        !readLe32(file, flags) || !skipBytes(file, 32, recordEnd))
         return false;
 
     const std::uint32_t itemCount = flags & 0x00FFFFFFu;
     result.items.clear();
     result.items.reserve(std::min<std::uint32_t>(itemCount, 1024u));
     result.skippedInvalidCodes = 0;
-    return parseItems(file, fileSize, itemCount, result.items, result.skippedInvalidCodes);
+    return parseItems(file, recordEnd, itemCount, result.items, result.skippedInvalidCodes);
 }
 
 bool readRomIdentity(const std::string& romPath, std::uint32_t& gameCode, std::uint32_t& checksum)
@@ -342,7 +358,9 @@ NdsCheatLoadResult LoadUsrCheatDatForRom(const std::string& romPath)
         return result;
 
     std::vector<DatEntryInfo> matches;
-    while (true)
+    std::vector<std::uint64_t> offsets{fileSize};
+    std::uint64_t indexEnd = fileSize;
+    for (std::uint64_t pos = kDatHeaderSize; pos + 16 <= indexEnd; pos += 16)
     {
         std::array<std::uint8_t, 16> entry {};
         file.read(reinterpret_cast<char*>(entry.data()), static_cast<std::streamsize>(entry.size()));
@@ -352,12 +370,15 @@ NdsCheatLoadResult LoadUsrCheatDatForRom(const std::string& romPath)
         DatEntryInfo info;
         info.gameCode = readLe32(entry.data());
         info.checksum = readLe32(entry.data() + 4);
-        info.offset = readLe32(entry.data() + 8);
+        info.offset = readLe32(entry.data() + 8) |
+            (std::uint64_t(readLe32(entry.data() + 12)) << 32);
         if (info.gameCode == 0)
             break;
-        if (info.gameCode == gameCode &&
-            info.offset >= kDatHeaderSize &&
-            info.offset < fileSize)
+        if (info.offset < pos + entry.size() || info.offset >= fileSize)
+            continue;
+        indexEnd = std::min(indexEnd, info.offset);
+        offsets.push_back(info.offset);
+        if (info.gameCode == gameCode)
             matches.push_back(info);
     }
 
@@ -383,11 +404,13 @@ NdsCheatLoadResult LoadUsrCheatDatForRom(const std::string& romPath)
     // Header CRCs may be absent (patched ROMs) or duplicated (different hacks).
     // Keep those versions separate rather than silently installing the first.
     const bool chooseVersion = candidates.size() > 1 || !result.checksumMatched;
+    std::sort(offsets.begin(), offsets.end());
     const DatEntryInfo* selected = candidates.front();
     for (const DatEntryInfo* candidate : candidates)
     {
         NdsCheatLoadResult parsed;
-        if (parseCheatsAtOffset(file, fileSize, *candidate, parsed))
+        const auto end = *std::upper_bound(offsets.begin(), offsets.end(), candidate->offset);
+        if (parseCheatsAtOffset(file, end, *candidate, parsed))
         {
             if (result.gameName.empty()) {
                 selected = candidate;
@@ -417,8 +440,8 @@ NdsCheatLoadResult LoadUsrCheatDatForRom(const std::string& romPath)
             continue;
         }
 
-        appendStubLog("GBAStationNDSStub: usrcheat parse failed offset=%08X checksum=%08X partialItems=%d game=%s",
-                      candidate->offset,
+        appendStubLog("GBAStationNDSStub: usrcheat parse failed offset=%llX checksum=%08X partialItems=%d game=%s",
+                      static_cast<unsigned long long>(candidate->offset),
                       candidate->checksum,
                       static_cast<int>(parsed.items.size()),
                       parsed.gameName.c_str());
@@ -429,13 +452,13 @@ NdsCheatLoadResult LoadUsrCheatDatForRom(const std::string& romPath)
     if (!result.gameMatched)
         result.items.clear();
 
-    appendStubLog("GBAStationNDSStub: usrcheat load path=%s version=%08X gameCode=%08X checksum=%08X entryChecksum=%08X entryOffset=%08X matched=%d items=%d skipped=%d game=%s ms=%lld",
+    appendStubLog("GBAStationNDSStub: usrcheat load path=%s version=%08X gameCode=%08X checksum=%08X entryChecksum=%08X entryOffset=%llX matched=%d items=%d skipped=%d game=%s ms=%lld",
                   result.sourcePath.c_str(),
                   version,
                   gameCode,
                   checksum,
                   selected->checksum,
-                  selected->offset,
+                  static_cast<unsigned long long>(selected->offset),
                   result.gameMatched ? 1 : 0,
                   static_cast<int>(result.items.size()),
                   result.skippedInvalidCodes,
@@ -443,5 +466,46 @@ NdsCheatLoadResult LoadUsrCheatDatForRom(const std::string& romPath)
                   elapsedMs(loadBegin));
     return result;
 }
+
+#ifdef WOPLAY_MODULE
+void LoadLocalCheats(std::vector<NdsCheatItem>& items) {
+    const auto saved=nlohmann::json::parse(wo_local_cheats());
+    if(!saved.is_array())return;
+    for(const auto& row:saved){
+        if(!row.is_object() || !row.contains("words") || !row["words"].is_array())continue;
+        try{
+            NdsCheatItem item;
+            item.local=true;
+            item.name=row.at("name").get<std::string>();
+            item.words=row.at("words").get<std::vector<std::uint32_t>>();
+            item.enabled=row.value("enabled",false);
+            if(!item.name.empty() && !item.words.empty() && item.words.size()<=512 && item.words.size()%2==0)
+                items.push_back(std::move(item));
+        }catch(const nlohmann::json::exception&){continue;}
+    }
+}
+
+bool SaveLocalCheats(const std::vector<NdsCheatItem>& items) {
+    nlohmann::json data=nlohmann::json::array();
+    for(const auto& item:items)if(item.local)
+        data.push_back({{"name",item.name},{"words",item.words},{"enabled",item.enabled}});
+    try { return wo_save_local_cheats(data.dump().c_str())!=0; }
+    catch(const std::exception&){return false;}
+}
+
+bool AddLocalCheat(std::vector<NdsCheatItem>& items,const std::string& name,const std::string& code) {
+    NdsCheatItem item;
+    item.local=true;
+    item.name=name;
+    std::istringstream input(code);
+    std::uint32_t word;
+    while(input>>std::hex>>word)item.words.push_back(word);
+    if(name.empty() || !input.eof() || item.words.empty() || item.words.size()%2 || item.words.size()>512)return false;
+    for(const auto& old:items)if(old.local && old.name==name && old.words==item.words)return true;
+    items.push_back(std::move(item));
+    if(SaveLocalCheats(items))return true;
+    items.pop_back();return false;
+}
+#endif
 
 } // namespace beiklive::nds_stub

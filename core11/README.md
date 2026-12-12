@@ -1,5 +1,17 @@
 # GBAStation NDS 1.1
 
+## 局域网远程功能
+
+在暂停菜单的「联机」旁打开「远程功能」。
+
+- 浏览器接收：同一局域网中的浏览器可扫码或输入地址连接。可切换上屏、下屏和双屏，并进入全屏。两块屏幕以各自的 256 × 192 原生分辨率合成一路 WebRTC 视频。
+- 远程麦克风：从同一局域网内的手机扫码进入 HTTP 语音页，导入录音后可发送到 NDS 麦克风。历史保存在浏览器，可重发或删除。实时录音仅在浏览器允许该页面访问麦克风时可用。网页和 WebRTC 配对由游戏设备直接提供。
+
+
+Windows 构建 WoPlay 模块时需要 MinGW 的 x264、Opus 开发库和 OpenSSL。CMake 会拉取固定版本的 libdatachannel，以及随附的 libjuice、libSRTP、plog 和 usrsctp。开发机可用 `FETCHCONTENT_SOURCE_DIR_WOPLAY_DATACHANNEL` 指向相同版本且已初始化子模块的检出目录。
+
+Switch 实验构建使用 `-DWOPLAY_SWITCH_CAST=ON`，并用 `WOPLAY_X264_INCLUDE` 和 `WOPLAY_X264_LIBRARY` 指向 ARM64 Switch 版 x264。实验流从核心取原生屏幕数据，独立编码，不读取放大后的 deko3d 纹理。统一核心日志每发送 120 帧记录取帧后的排队和编码发送耗时。实测端到端延迟需同时拍摄 Switch 和浏览器上的变色或计数画面，分别记录投屏开关前后的模拟帧时间。
+
 独立的 Switch 核心，复用 GBAStation 的暂停菜单、输入、音频、滤镜和双屏布局。CPU、JIT、卡带、GPU、音频和即时存档来自 Pokémon Fulldex 的 melonDS 1.1（基准提交 `c255f97b7be1e8b5ebe8f792cf01b69660d74016`）。普通 DS ROM 直接交给 melonDS，不套用针对发行版 ROM 地址的游戏补丁。硬件绘制 1–10 倍显示层，保留 DS 原生像素处理透明混合和亮度特效。关闭补帧。
 
 ## Switch 测试

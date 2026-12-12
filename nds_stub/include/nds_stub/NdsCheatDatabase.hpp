@@ -18,6 +18,11 @@ struct NdsCheatLoadResult {
     int versionCount = 0;
 };
 
+#ifdef WOPLAY_MODULE
+void LoadLocalCheats(std::vector<NdsCheatItem>& items);
+bool SaveLocalCheats(const std::vector<NdsCheatItem>& items);
+bool AddLocalCheat(std::vector<NdsCheatItem>& items,const std::string& name,const std::string& code);
+#endif
 NdsCheatLoadResult LoadUsrCheatDatForRom(const std::string& romPath);
 
 } // namespace beiklive::nds_stub
