@@ -14,6 +14,7 @@ struct Panel {
     gbastation::resources::Fonts fonts;
     std::function<void()> resume;
     std::string qrUrl;
+    bool setupMic = false;
     std::optional<qrcodegen::QrCode> qr;
     void back() { page=page==Page::Receivers?Page::Closed:Page::Receivers; }
 
@@ -56,20 +57,45 @@ struct Panel {
     }
 
     void drawMicrophone(const Board& b,const Cast::Status& status,bool switchesMode) {
-        b.label(32,110,22,status.connected?"麦克风已连接":"把手机语音传给游戏",status.connected?mint:ink);
-        const float textWidth=status.url.empty()?b.width-64:b.width-246;
-        b.label(32,153,16,"同一局域网内扫码，导入或重发录音。",secondary,textWidth);
-        b.label(32,185,16,"实时录音需要浏览器允许麦克风权限。",secondary,textWidth);
         if (status.url.empty()) {
+            b.label(32,110,22,"把手机语音传给游戏");
+            b.label(32,153,16,"手机和游戏设备连接同一 Wi-Fi，无需外网。",secondary);
+            b.label(32,185,16,"首次使用实时语音请先扫码设置证书。发送录音可跳过安装。",secondary);
             if (!status.error.empty()) b.label(32,226,16,status.error,gold,b.width-64);
             if (primaryAction(b,"start_mic",32,279,b.width-64,51,
-                              switchesMode?"切换到远程麦克风":"开启远程麦克风")) Cast::startMicrophone();
+                              switchesMode?"切换到远程麦克风":"开启远程麦克风")) {
+                Cast::startMicrophone();
+                setupMic=true;
+            }
             return;
         }
-        drawQr(b,status.url);
-        b.label(32,226,17,status.url,blue,textWidth);
+        const bool tls=!status.setupUrl.empty(), setup=tls&&setupMic;
+        const auto& address=setup?status.setupUrl:status.url;
+        const float textWidth=b.width-246;
+        drawQr(b,address);
+        b.label(32,107,22,setup?"首次设置与录音":tls?"实时说话":"导入录音");
+        if (status.connected) b.label(264,111,16,"麦克风已连接",mint);
+        if (setup) {
+            b.label(32,146,16,"扫码下载证书，安装前请核对证书详情中的 SHA-256。",secondary,textWidth);
+            for (int row=0;row<2;++row) {
+                std::string line;
+                for (int block=0;block<8;++block) {
+                    if (block) line+="  ";
+                    line+=status.fingerprint.substr(row*32+block*4,4);
+                }
+                b.label(32,179+row*26,16,line,ink);
+            }
+            b.label(32,236,15,"已信任此证书可直接切换到实时说话。",secondary,textWidth);
+        } else {
+            b.label(32,151,16,tls?"用手机浏览器扫码，允许麦克风后轻点「开始说话」。":
+                    "实时服务启动失败，仍可扫码导入或重发录音。",secondary,textWidth);
+            if(tls) b.label(32,184,16,"出现证书警告时，请返回首次设置并重新核对指纹。",secondary,textWidth);
+            b.label(32,222,15,address,blue,textWidth);
+        }
+        if (tls && b.action("mic_mode",32,269,242,42,setup?"实时说话":"首次设置与录音",card,blue))
+            setupMic=!setupMic;
 #ifndef __SWITCH__
-        if (b.action("copy_mic",32,265,162,39,"复制地址")) ImGui::SetClipboardText(status.url.c_str());
+        if (b.action("copy_mic",288,269,162,42,"复制地址")) ImGui::SetClipboardText(address.c_str());
 #endif
         const float half=(b.width-76)/2;
         if (b.action("stop_mic",32,326,half,50,"关闭麦克风",danger)) Cast::stop();

@@ -4,6 +4,7 @@ void JoinCastWorkers();
 #endif
 #include "CastPages.h"
 #include "RemoteMicPage.h"
+#include "MicIdentity.h"
 #include "native_game.h"
 #ifdef __SWITCH__
 #include "CastSwitchThreads.h"
@@ -13,6 +14,7 @@ void JoinCastWorkers();
 #include <winsock2.h>
 #include <iphlpapi.h>
 #endif
+#define CPPHTTPLIB_MBEDTLS_SUPPORT
 #include <httplib.h>
 #include <rtc/rtc.hpp>
 #include <opus.h>
@@ -201,7 +203,7 @@ std::string lanAnswer(const std::string& sdp,const std::string& receiver) {
 class Session {
 public:
     explicit Session(Mode mode):mode(mode) {}
-    std::string url;
+    std::string url, setupUrl, fingerprint;
     const Mode mode;
     ~Session() { shutdown(); }
     bool launch() {
@@ -230,15 +232,7 @@ public:
             woplay_core_log(3,"cast","Cannot start H.264 encoder");
             return false;
         }
-        server.new_task_queue = [] { return new httplib::ThreadPool(2, 2, 4); };
-        server.set_payload_max_length(16384).set_read_timeout(3, 0).set_write_timeout(3, 0);
-        server.set_error_logger([](const httplib::Error& failure, const httplib::Request* request) {
-            if (request && request->path.size()>=7 && request->path.compare(request->path.size()-7,7,"/answer")==0)
-                woplay_core_log(3,"cast",httplib::to_string(failure).c_str());
-        });
-        server.set_default_headers({{"Cache-Control","no-store"}, {"Referrer-Policy","no-referrer"},
-                                    {"X-Content-Type-Options","nosniff"}, {"X-Frame-Options","DENY"}});
-        mountBrowser(path);
+        mountBrowser(server,path);
         constexpr int microphonePort=17643;
         const int port = mode==Mode::Microphone && server.bind_to_port("0.0.0.0",microphonePort)
             ? microphonePort : server.bind_to_any_port("0.0.0.0");
@@ -247,6 +241,17 @@ public:
             return false;
         }
         url = "http://" + address + ":" + std::to_string(port) + path;
+        if (mode==Mode::Microphone) {
+            try {
+                enableSecureMic(path);
+            } catch (const std::exception& e) {
+                woplay_core_log(3,"cast",e.what());
+                if (secure) secure->stop();
+                if (https.joinable()) https.join();
+                secure.reset();
+                fingerprint.clear();
+            }
+        }
         http = std::thread([this] { server.listen_after_bind(); });
         if (mode==Mode::Browser) worker=std::thread([this]{encode();});
         return true;
@@ -272,14 +277,46 @@ public:
         ready.notify_one();
     }
 private:
-    void mountBrowser(const std::string& path) {
-        server.Get(path,[this](const auto&,auto& response){
+    void enableSecureMic(const std::string& setupPath) {
+        MicIdentity identity;
+        identity.load(std::filesystem::u8path(wo_system_dir()).parent_path()/"common"/"remote-mic",address);
+        secure=std::make_unique<httplib::SSLServer>(httplib::SSLServer::PemMemory{
+            identity.leafPem.c_str(),identity.leafPem.size(),identity.keyPem.c_str(),
+            identity.keyPem.size(),nullptr,0,nullptr});
+        if (!secure->is_valid()) throw std::runtime_error("Cannot initialize microphone TLS");
+        // Keep the HTTPS session token off the untrusted bootstrap connection.
+        const auto path="/"+randomToken();
+        mountBrowser(*secure,path);
+        const int port=secure->bind_to_port("0.0.0.0",17644) ? 17644 : secure->bind_to_any_port("0.0.0.0");
+        if (port<=0) throw std::runtime_error("Cannot bind microphone TLS listener");
+        const auto live="https://"+address+":"+std::to_string(port)+path;
+        server.Get(setupPath+"/WoPlay-Mic.crt",[root=std::move(identity.publicRoot)](const auto&,auto& res){
+            res.set_header("Content-Disposition","attachment; filename=\"WoPlay-Mic.crt\"");
+            res.set_content(root,"application/x-x509-ca-cert");
+        });
+        https=std::thread([this]{secure->listen_after_bind();});
+        secure->wait_until_ready();
+        if (!secure->is_running()) throw std::runtime_error("Cannot start microphone TLS listener");
+        setupUrl=url;
+        fingerprint=std::move(identity.fingerprint);
+        url=live;
+    }
+    void mountBrowser(httplib::Server& endpoint,const std::string& path) {
+        endpoint.new_task_queue = [] { return new httplib::ThreadPool(2, 2, 4); };
+        endpoint.set_payload_max_length(16384).set_read_timeout(3, 0).set_write_timeout(3, 0);
+        endpoint.set_error_logger([](const httplib::Error& failure, const httplib::Request* request) {
+            if (request && request->path.size()>=7 && request->path.compare(request->path.size()-7,7,"/answer")==0)
+                woplay_core_log(3,"cast",httplib::to_string(failure).c_str());
+        });
+        endpoint.set_default_headers({{"Cache-Control","no-store"}, {"Referrer-Policy","no-referrer"},
+                                      {"X-Content-Type-Options","nosniff"}, {"X-Frame-Options","DENY"}});
+        endpoint.Get(path,[this,plain=&endpoint==&server](const auto&,auto& response){
             if (mode==Mode::Microphone)
-                response.set_content(microphonePage(),"text/html; charset=utf-8");
+                response.set_content(microphonePage(plain ? fingerprint : std::string{}),"text/html; charset=utf-8");
             else
                 response.set_content(remotePage(),"text/html; charset=utf-8");
         });
-        server.Post(path + "/offer", [this](const auto& request, auto& response) {
+        endpoint.Post(path + "/offer", [this](const auto& request, auto& response) {
             const auto id = request.get_header_value("X-WoPlay-Viewer");
             if (id.size() != 24 || id.find_first_not_of("0123456789abcdef") != std::string::npos) {
                 response.status = 400;
@@ -287,12 +324,12 @@ private:
             }
             offer(id,response);
         });
-        server.Post(path + "/answer", [this](const auto& request, auto& response) {
+        endpoint.Post(path + "/answer", [this](const auto& request, auto& response) {
             const auto packed=request.get_header_value("X-WoPlay-SDP");
             const auto answer=packed.empty()?request.body:httplib::decode_query_component(packed);
             response.status=acceptAnswer(request.get_header_value("X-WoPlay-Viewer"),answer,request.remote_addr);
         });
-        server.Post(path + "/leave", [this](const auto& request, auto& response) {
+        endpoint.Post(path + "/leave", [this](const auto& request, auto& response) {
             if (auto current = client(); current && current->id == request.get_header_value("X-WoPlay-Viewer"))
                 current->peer->close();
             response.status = 204;
@@ -433,7 +470,10 @@ private:
     }
     void shutdown() {
         server.stop();
+        if (secure) secure->stop();
         if (http.joinable()) http.join();
+        if (https.joinable()) https.join();
+        secure.reset();
         {
             std::lock_guard lock(mutex);
             stopping = true;
@@ -458,7 +498,8 @@ private:
     }
     Encoder encoder;
     httplib::Server server;
-    std::thread http, worker;
+    std::unique_ptr<httplib::SSLServer> secure;
+    std::thread http, https, worker;
     std::mutex mutex;
     std::condition_variable ready;
     std::shared_ptr<Viewer> viewerPeer;
@@ -518,7 +559,8 @@ static Status modeStatus(Mode mode) {
     if (!active) return {{},requestedMode==mode?error:std::string{},false};
     if (active->mode!=mode) return {};
     auto current = active->client();
-    return {active->url,{},current && current->track && current->track->isOpen()};
+    return {active->url,{},current && current->track && current->track->isOpen(),
+            active->setupUrl,active->fingerprint};
 }
 Status status() { return modeStatus(Mode::Browser); }
 Status microphoneStatus() { return modeStatus(Mode::Microphone); }

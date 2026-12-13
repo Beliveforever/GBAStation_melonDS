@@ -13,6 +13,8 @@ struct Status {
     std::string url;
     std::string error;
     bool connected = false;
+    std::string setupUrl;
+    std::string fingerprint;
 };
 void start();
 void stop();

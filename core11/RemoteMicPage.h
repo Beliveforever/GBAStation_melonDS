@@ -1,8 +1,9 @@
 #pragma once
+#include <string>
 
 namespace Core11::Cast {
-inline const char* microphonePage() {
-    return R"HTML(<!doctype html>
+inline std::string microphonePage(const std::string& fingerprint) {
+    std::string html=R"HTML(<!doctype html>
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light"><title>WoPlay · 远程麦克风</title>
@@ -32,9 +33,25 @@ li small{display:block;color:#5f5f68;margin-top:4px}li strong{overflow-wrap:anyw
 #empty{margin:12px 0 0}#history-note{font-size:14px;margin-top:12px}
 [hidden]{display:none!important}@media(max-width:430px){main{margin:25px auto}li{align-items:flex-start}.clip-actions{max-width:155px}}
 @media(prefers-reduced-motion:reduce){.level i{transition:none}}
+#setup h2{margin-bottom:10px}#setup p,details{font-size:15px}
+#setup .digest{padding:12px;background:#f5f5f7;border-radius:14px;margin:14px 0}
+.digest small{color:#575760}.digest code{display:block;font:14px/1.55 ui-monospace,monospace;overflow-wrap:anywhere}
+#download{display:block;text-align:center;background:#0066cc;color:#fff;text-decoration:none;font-weight:600;padding:13px;border-radius:24px}
+summary{font-weight:600;cursor:pointer;padding:14px 0;color:#005fbe}details{border-bottom:1px solid #eee}details p{padding-bottom:14px}
+#setup .next{margin-top:15px;color:#303039}#status{font-size:15px}
 </style></head>
 <body><main>
 <header><span class="brand">WoPlay</span><h1>远程麦克风</h1><p>将语音发送到游戏的麦克风。</p></header>
+<section id="setup" hidden>
+<h2>首次设置</h2>
+<p>在可信 Wi-Fi 下下载证书。安装前，请将证书详情中的 SHA-256 指纹与游戏菜单逐位核对。不一致或无法核对时，请勿信任。</p>
+<div class="digest"><small>本机证书 · SHA-256</small><code id="fingerprint"></code></div>
+<a id="download" href="#">下载 WoPlay 证书</a>
+<details><summary>iPhone 安装步骤</summary><p>用 Safari 下载，在「设置 → 通用 → VPN 与设备管理」中查看并安装描述文件。再到「通用 → 关于本机 → 证书信任设置」，只开启刚核对过的 WoPlay Mic 证书。</p></details>
+<details><summary>安卓手机安装步骤</summary><p>在系统设置中搜索「安装证书」，选「CA 证书」并打开下载的 .crt 文件。不同品牌的入口可能略有差异。</p></details>
+<p class="next">完成后，在游戏菜单切到「实时说话」，重新扫码并允许麦克风。若出现证书警告，请停止连接。</p>
+<p class="help">信任会影响整部手机。游戏设备的 IP 改变或证书过期后需重新设置，请移除不用的旧证书。仅发送录音可跳过安装。</p>
+</section>
 <section aria-labelledby="live-title">
 <div class="bar"><h2 id="live-title">语音输入</h2><p id="status" role="status">等待发送</p></div>
 <div class="level" id="level" role="meter" aria-label="输入音量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
@@ -52,7 +69,15 @@ li small{display:block;color:#5f5f68;margin-top:4px}li strong{overflow-wrap:anyw
 'use strict';
 const $=id=>document.getElementById(id);
 const maxSeconds=30, maxClips=12, maxBytes=8*1024*1024;
-const liveAvailable=!!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+const fingerprint='@MIC_SHA256@';
+const liveAvailable=!!(window.isSecureContext && navigator.mediaDevices?.getUserMedia);
+if(fingerprint){
+  $('setup').hidden=false;
+  $('fingerprint').textContent=fingerprint.match(/.{4}/g).join(' ');
+  $('download').href=location.pathname+'/WoPlay-Mic.crt';
+  $('live-title').textContent='发送录音';
+  $('start').hidden=true;
+}
 let clips=[], graph, connection, activity, importing=false;
 const bars=Array.from({length:24},(_,i)=>{
   const bar=document.createElement('i');
@@ -70,7 +95,10 @@ function controls(){
   document.querySelectorAll('[data-send]').forEach(button=>button.disabled=!!activity);
 }
 if(!liveAvailable){
-  $('live-help').textContent='此局域网 HTTP 页面无法直接使用麦克风。可用手机录音应用录好后，在下方导入并发送。';
+  $('live-help').textContent=fingerprint?'可直接导入或重发下方的录音。':location.protocol==='https:'?
+    '当前浏览器未开放麦克风，请使用系统浏览器并检查证书信任设置。':'实时服务未启动，仍可导入并发送录音。';
+}else if(!window.MediaRecorder){
+  $('live-help').textContent='可实时发送。此浏览器不支持保存录音历史。';
 }
 function meter(value,elapsed,duration){
   bars.forEach((bar,i)=>bar.classList.toggle('on',value>i/bars.length));
@@ -253,22 +281,24 @@ async function startLive(){
     task.stream=stream;
     const input=context.createMediaStreamSource(stream);
     task.source=input;
-    const recorder=task.recorder=new MediaRecorder(stream);
-    const parts=[];
-    recorder.ondataavailable=event=>{if(event.data.size)parts.push(event.data);};
-    recorder.onstop=()=>{
-      const duration=Math.min(maxSeconds,performance.now()/1000-task.recordedAt);
-      saveClip(new Blob(parts,{type:recorder.mimeType}),duration,'麦克风录音');
-    };
-    recorder.onerror=()=>{if(activity===task)stop('无法保存麦克风录音');};
     stream.getAudioTracks()[0].onended=()=>{if(activity===task)stop('麦克风已关闭');};
     status('正在连接…');
     await connect(task);assertActive(task);
     input.connect(analyser);
     task.started=context.currentTime;
     task.recordedAt=performance.now()/1000;
-    recorder.start();
-    task.timer=setTimeout(()=>stop('录音已保存 · 已达 30 秒'),maxSeconds*1000);
+    try{
+      const recorder=task.recorder=new MediaRecorder(stream);
+      const parts=[];
+      recorder.ondataavailable=event=>{if(event.data.size)parts.push(event.data);};
+      recorder.onstop=()=>{
+        const duration=Math.min(maxSeconds,performance.now()/1000-task.recordedAt);
+        saveClip(new Blob(parts,{type:recorder.mimeType}),duration,'麦克风录音');
+      };
+      recorder.onerror=()=>{$('live-help').textContent='本次语音无法保存到历史。';};
+      recorder.start();
+    }catch{$('live-help').textContent='本次语音仅实时发送，不保存录音。';}
+    task.timer=setTimeout(()=>stop('已达 30 秒，停止发送'),maxSeconds*1000);
     status('正在发送麦克风');
     animate(task,maxSeconds);
   }catch(error){fail(task,error);}
@@ -319,5 +349,8 @@ historyTransaction('readonly',store=>store.getAll()).then(saved=>{
 }).catch(historyError);
 controls();
 </script></body></html>)HTML";
+    const std::string marker="@MIC_SHA256@";
+    html.replace(html.find(marker),marker.size(),fingerprint);
+    return html;
 }
 }
