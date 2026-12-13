@@ -241,6 +241,7 @@ int main() {
     DisplayFilter displayFilter=DisplayFilter::None;
     Uint32 fpsStart=SDL_GetTicks(),fpsFrames=0;
     bool showFps=false;
+    Uint32 measuredFps=0;
     std::string loadedOverlay;
     SDL_Texture* overlay=nullptr;
     auto updateDisplay=[&]{
@@ -253,7 +254,7 @@ int main() {
         const auto sampling=std::string_view(wo_option("display.filter","nearest"))=="linear"?SDL_ScaleModeLinear:SDL_ScaleModeNearest;
         for(auto* texture:screens)if(texture)SDL_SetTextureScaleMode(texture,sampling);
         const bool fps=setting("display.showFps",0)!=0;
-        if(fps!=showFps){fpsStart=SDL_GetTicks();fpsFrames=0;showFps=fps;if(!fps)caption("Esc / F1 游戏菜单");}
+        if(fps!=showFps){fpsStart=SDL_GetTicks();fpsFrames=0;showFps=fps;measuredFps=0;}
         rotation=setting("ndsScreenOrientation",0)/90;
         std::string mode=wo_option("ndsScreenLayout","priority_top");
         custom=mode=="custom";
@@ -452,12 +453,32 @@ int main() {
         SDL_RenderClear(renderer);
         for(int i=0;i<2;++i) if(auto pixels=Core11::GetScreen(i).pixels) uploadScreen(screens[i],pixels,displayFilter);
         paint();
-        SDL_RenderPresent(renderer);
         if(showFps){
             ++fpsFrames;
             const Uint32 now=SDL_GetTicks(),elapsed=now-fpsStart;
-            if(elapsed>=1000){caption(std::to_string((1000*fpsFrames+elapsed/2)/elapsed)+" FPS");fpsStart=now;fpsFrames=0;}
+            if(elapsed>=1000){
+                measuredFps=std::min(999u,(1000*fpsFrames+elapsed/2)/elapsed);
+                fpsStart=now;fpsFrames=0;
+            }
+            if(measuredFps){
+                constexpr unsigned glyphs[]={0x7b6f,0x2492,0x73e7,0x73cf,0x5bc9,0x79cf,
+                    0x79ef,0x7249,0x7bef,0x7bcf,0x79a4,0x7be4,0x79cf};
+                const unsigned symbols[]={measuredFps/100,measuredFps/10%10,measuredFps%10,10,11,12};
+                Uint8 red,green,blue,alpha;
+                SDL_GetRenderDrawColor(renderer,&red,&green,&blue,&alpha);
+                SDL_SetRenderDrawColor(renderer,12,20,32,255);
+                SDL_Rect box{12,12,116,36};
+                SDL_RenderFillRect(renderer,&box);
+                SDL_SetRenderDrawColor(renderer,135,255,186,255);
+                SDL_Rect pixels[90]; int count=0;
+                for(int i=measuredFps<10?2:measuredFps<100?1:0;i<6;i++)
+                    for(int j=0;j<15;j++)if(glyphs[symbols[i]] & (1u<<(14-j)))
+                        pixels[count++]={20+(4*i+j%3+(i>=3))*4,20+j/3*4,4,4};
+                SDL_RenderFillRects(renderer,pixels,count);
+                SDL_SetRenderDrawColor(renderer,red,green,blue,alpha);
+            }
         }
+        SDL_RenderPresent(renderer);
         next+=period;
         auto now=double(SDL_GetPerformanceCounter());
         if(now<next) SDL_Delay(Uint32((next-now)*1000/SDL_GetPerformanceFrequency()));
