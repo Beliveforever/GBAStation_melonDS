@@ -3,7 +3,7 @@
 
 namespace Core11::Cast {
 inline std::string remotePage() {
-    return R"HTML(<!doctype html>
+    std::string page=R"HTML(<!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WoPlay · 远程功能</title><style>
 *{box-sizing:border-box}body{margin:0;background:#101116;color:#f5f5f7;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -85,5 +85,15 @@ async function connect(){
 join.onclick=()=>peer?leave('已断开'):connect();
 addEventListener('pagehide',()=>leave('已断开'));
 </script></body></html>)HTML";
+#ifdef WOPLAY_CAST_3DS
+    // The 320px lower screen is centered in a 400px stream.
+    page.insert(page.find("</style>"),R"CSS(
+.viewport{--ratio:1.666667}
+.viewport[data-screen="both"]{--ratio:.833333}
+.viewport[data-screen="bottom"]{--ratio:1.333333}
+.viewport[data-screen="bottom"] video{width:125%;left:-12.5%}
+)CSS");
+#endif
+    return page;
 }
 }

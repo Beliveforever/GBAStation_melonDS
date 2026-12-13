@@ -4,7 +4,11 @@
 #include <cstddef>
 
 namespace Core11::Cast {
+#ifdef WOPLAY_CAST_3DS
+inline constexpr int screenWidth=400, screenHeight=240;
+#else
 inline constexpr int screenWidth=256, screenHeight=192;
+#endif
 struct Status {
     std::string url;
     std::string error;

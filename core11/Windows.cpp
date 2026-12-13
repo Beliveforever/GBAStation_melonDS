@@ -33,7 +33,7 @@ using beiklive::nds_stub::NdsCheatItem;
 int setting(const char* key,int fallback) {
     return std::atoi(wo_option(key,std::to_string(fallback).c_str()));
 }
-enum class DisplayFilter { None, Scanlines, Grayscale };
+enum class DisplayFilter { None, Scanlines, Grayscale, LCD, CRT, Dot, Smooth, Sharp, Warm };
 void uploadScreen(SDL_Texture* texture,const uint32_t* source,DisplayFilter filter) {
     constexpr int width=256,height=192;
     if(filter==DisplayFilter::None){
@@ -50,7 +50,25 @@ void uploadScreen(SDL_Texture* texture,const uint32_t* source,DisplayFilter filt
             if(filter==DisplayFilter::Grayscale){
                 const auto luminance=(77*((rgb>>16)&255)+150*((rgb>>8)&255)+29*(rgb&255))>>8;
                 row[x]=luminance*0x010101;
-            }else row[x]=(y&1)?(rgb&0x00fefefe)>>1:rgb;
+            }else if(filter==DisplayFilter::Scanlines)row[x]=(y&1)?(rgb&0x00fefefe)>>1:rgb;
+            else {
+                const auto p=source+y*width+x;
+                auto channel=[&](int shift){
+                    int v=(rgb>>shift)&255;
+                    if(filter==DisplayFilter::Smooth || filter==DisplayFilter::Sharp){
+                        auto read=[&](int offset){return int((p[offset]>>shift)&255);};
+                        const int average=(read(x?-1:0)+read(x+1<width?1:0)+read(y?-width:0)+read(y+1<height?width:0))/4;
+                        v+=filter==DisplayFilter::Smooth?(average-v)/2:(v-average)/2;
+                    }else if(filter==DisplayFilter::LCD)v=v*((x%3==shift/8)?100:83)/100;
+                    else if(filter==DisplayFilter::Dot && (x+y)%2)v=v*3/4;
+                    else if(filter==DisplayFilter::CRT){
+                        const int dx=x-128,dy=y-96;
+                        v=v*((y%2?82:106)-(dx*dx+dy*dy)/960)/100;
+                    }else if(filter==DisplayFilter::Warm)v=v*(shift==16?106:shift==8?96:80)/100;
+                    return uint32_t(std::clamp(v,0,255))<<shift;
+                };
+                row[x]=channel(16)|channel(8)|channel(0);
+            }
         }
     }
     SDL_UnlockTexture(texture);
@@ -227,8 +245,11 @@ int main() {
     SDL_Texture* overlay=nullptr;
     auto updateDisplay=[&]{
         const bool enableFilter=setting("display.shader.enabled",0)!=0;
-        const bool gray=std::string_view(wo_option("desktop.filter.preset","scanlines"))=="grayscale";
-        displayFilter=enableFilter?(gray?DisplayFilter::Grayscale:DisplayFilter::Scanlines):DisplayFilter::None;
+        const std::string_view preset=wo_option("desktop.filter.preset","scanlines");
+        displayFilter=!enableFilter?DisplayFilter::None:preset=="grayscale"?DisplayFilter::Grayscale:
+            preset=="lcd"?DisplayFilter::LCD:preset=="crt"?DisplayFilter::CRT:preset=="dot"?DisplayFilter::Dot:
+            preset=="smooth"?DisplayFilter::Smooth:preset=="sharp"?DisplayFilter::Sharp:
+            preset=="warm"?DisplayFilter::Warm:DisplayFilter::Scanlines;
         const auto sampling=std::string_view(wo_option("display.filter","nearest"))=="linear"?SDL_ScaleModeLinear:SDL_ScaleModeNearest;
         for(auto* texture:screens)if(texture)SDL_SetTextureScaleMode(texture,sampling);
         const bool fps=setting("display.showFps",0)!=0;
@@ -322,6 +343,7 @@ int main() {
                 Core11::Touch(-1,-1);Core11::Keys(0xfff);
                 if(out) SDL_ClearQueuedAudio(out);
                 if(mic){SDL_CloseAudioDevice(mic);mic=0;Core11::Microphone(nullptr,0);}
+                wo_game_frame(0);
                 using namespace gbastation::menus;
                 woplay::PauseCallbacks callbacks;
                 callbacks.ndsScreens={Core11::GetScreen(0).pixels,Core11::GetScreen(1).pixels};
@@ -423,6 +445,7 @@ int main() {
         else if(mic){auto bytes=SDL_DequeueAudio(mic,samples.data(),1800);Core11::Microphone(samples.data(),int(bytes/2));}
         else Core11::Microphone(nullptr,0);
         if(!Core11::Run()) break;
+        wo_game_frame(1);
         Core11::Cast::frame(Core11::GetScreen(0).pixels,Core11::GetScreen(1).pixels);
         int frames=Core11::Audio(samples.data(),int(samples.size()/2));
         if(out && frames>0 && SDL_GetQueuedAudioSize(out)<32823*4/8) SDL_QueueAudio(out,samples.data(),frames*4);

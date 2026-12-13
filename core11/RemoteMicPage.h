@@ -34,7 +34,7 @@ li small{display:block;color:#5f5f68;margin-top:4px}li strong{overflow-wrap:anyw
 @media(prefers-reduced-motion:reduce){.level i{transition:none}}
 </style></head>
 <body><main>
-<header><span class="brand">WoPlay</span><h1>远程麦克风</h1><p>将语音发送到 Nintendo DS 游戏的麦克风。</p></header>
+<header><span class="brand">WoPlay</span><h1>远程麦克风</h1><p>将语音发送到游戏的麦克风。</p></header>
 <section aria-labelledby="live-title">
 <div class="bar"><h2 id="live-title">语音输入</h2><p id="status" role="status">等待发送</p></div>
 <div class="level" id="level" role="meter" aria-label="输入音量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>

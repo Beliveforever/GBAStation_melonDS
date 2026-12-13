@@ -3909,6 +3909,9 @@ int RunDekoRuntime(const DekoRunOptions& options)
             }
         }
 
+#ifdef WOPLAY_MODULE
+        wo_game_frame(framesRan>0);
+#endif
         fpsFrames += framesRan;
         ++totalFrames;
         if (totalFrames % 60 == 0)

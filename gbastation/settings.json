@@ -1061,7 +1061,7 @@
             },
             {
               "key": "display.shader.ndsType",
-              "label": "滤镜预设",
+              "label": "内置滤镜 · deko3d",
               "type": "enum",
               "default": "RetroArch_dot",
               "max_length": 1024,
@@ -1542,7 +1542,7 @@
             },
             {
               "key": "desktop.filter.preset",
-              "label": "滤镜预设",
+              "label": "内置滤镜 · SDL2",
               "type": "enum",
               "default": "scanlines",
               "max_length": 1024,
@@ -1554,7 +1554,13 @@
                 {
                   "value": "grayscale",
                   "label": "灰度"
-                }
+                },
+                {"value":"lcd","label":"LCD 像素网格"},
+                {"value":"crt","label":"CRT 显像管"},
+                {"value":"dot","label":"点阵"},
+                {"value":"smooth","label":"柔化"},
+                {"value":"sharp","label":"锐化"},
+                {"value":"warm","label":"暖色"}
               ],
               "menu_list": true
             }

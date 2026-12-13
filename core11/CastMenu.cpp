@@ -93,7 +93,11 @@ struct Panel {
         const auto title=page==Page::Receivers?"远程功能":page==Page::Microphone?"远程麦克风":
                          "浏览器接收";
         b.label(80, 14, 28, title);
+#ifdef WOPLAY_CAST_3DS
+        b.label(80,54,15,page==Page::Microphone?"Nintendo 3DS 麦克风":"Nintendo 3DS",secondary);
+#else
         b.label(80,54,15,page==Page::Microphone?"Nintendo DS 麦克风":"Nintendo DS",secondary);
+#endif
         b.draw.AddLine(b.point(14,85), b.point(b.width-14,85), line, scale);
         if (page == Page::Receivers) {
             if (row(b,"browser",98,"浏览器接收",state.url.empty()?"手机、平板或电脑 · 同一局域网":

@@ -1,4 +1,7 @@
 #include "Cast.h"
+#ifdef WOPLAY_CAST_3DS
+void JoinCastWorkers();
+#endif
 #include "CastPages.h"
 #include "RemoteMicPage.h"
 #include "native_game.h"
@@ -203,16 +206,30 @@ public:
     ~Session() { shutdown(); }
     bool launch() {
 #ifdef __SWITCH__
+#ifndef WOPLAY_CAST_3DS
         if (R_FAILED(socketInitializeDefault())) return false;
+#endif
+        // RF already owns the socket service for its multiplayer lobby.
         sockets = true;
 #endif
         address = lanAddress();
-        if (address.empty()) return false;
+        if (address.empty()) {
+            woplay_core_log(3,"cast","No local IPv4 address");
+            return false;
+        }
         const auto path = "/" + randomToken();
 #ifdef __SWITCH__
         SwitchThreadScope castingThreads;
+#ifdef WOPLAY_CAST_3DS
+        rtc::InitLogger(rtc::LogLevel::Warning, [](rtc::LogLevel, std::string message) {
+            woplay_core_log(3,"WebRTC",message.c_str());
+        });
 #endif
-        if (mode!=Mode::Microphone && !encoder.open()) return false;
+#endif
+        if (mode!=Mode::Microphone && !encoder.open()) {
+            woplay_core_log(3,"cast","Cannot start H.264 encoder");
+            return false;
+        }
         server.new_task_queue = [] { return new httplib::ThreadPool(2, 2, 4); };
         server.set_payload_max_length(16384).set_read_timeout(3, 0).set_write_timeout(3, 0);
         server.set_error_logger([](const httplib::Error& failure, const httplib::Request* request) {
@@ -225,7 +242,10 @@ public:
         constexpr int microphonePort=17643;
         const int port = mode==Mode::Microphone && server.bind_to_port("0.0.0.0",microphonePort)
             ? microphonePort : server.bind_to_any_port("0.0.0.0");
-        if (port <= 0) return false;
+        if (port <= 0) {
+            woplay_core_log(3,"cast","Cannot bind HTTP listener");
+            return false;
+        }
         url = "http://" + address + ":" + std::to_string(port) + path;
         http = std::thread([this] { server.listen_after_bind(); });
         if (mode==Mode::Browser) worker=std::thread([this]{encode();});
@@ -426,8 +446,13 @@ private:
         }
 #ifdef __SWITCH__
         if (sockets) {
+            SwitchThreadScope cleanupThreads;
             rtc::Cleanup().wait();
+#ifdef WOPLAY_CAST_3DS
+            JoinCastWorkers();
+#else
             socketExit();
+#endif
         }
 #endif
     }
@@ -446,12 +471,19 @@ private:
 #endif
 };
 
+#ifdef WOPLAY_CAST_3DS
+// RF has independent GPU and emulation threads. Never wait on session teardown.
+std::mutex sessionMutex;
+#endif
 std::unique_ptr<Session> active;
 std::string error;
 Mode requestedMode=Mode::Browser;
 }
 
 static void startSession(Mode mode) {
+#ifdef WOPLAY_CAST_3DS
+    std::lock_guard lock(sessionMutex);
+#endif
     if (active && active->mode==mode) return;
     requestedMode=mode;
     active.reset();
@@ -462,12 +494,26 @@ static void startSession(Mode mode) {
             active = std::move(session);
             return;
         }
-    } catch (const std::exception&) {}
+    } catch (const std::exception& failure) {
+        woplay_core_log(3,"cast",failure.what());
+    }
     error = "无法开启远程功能，请检查本机网络后重试。";
 }
 void start() { startSession(Mode::Browser); }
 void startMicrophone() { startSession(Mode::Microphone); }
-void stop() { active.reset(); error.clear(); }
+void stop() {
+#ifdef WOPLAY_CAST_3DS
+    std::lock_guard lock(sessionMutex);
+#endif
+    active.reset();
+    error.clear();
+}
+#ifdef WOPLAY_CAST_3DS
+bool wantsFrame() {
+    std::unique_lock lock(sessionMutex,std::try_to_lock);
+    return lock && active && active->mode==Mode::Browser && status().connected;
+}
+#endif
 static Status modeStatus(Mode mode) {
     if (!active) return {{},requestedMode==mode?error:std::string{},false};
     if (active->mode!=mode) return {};
@@ -477,6 +523,10 @@ static Status modeStatus(Mode mode) {
 Status status() { return modeStatus(Mode::Browser); }
 Status microphoneStatus() { return modeStatus(Mode::Microphone); }
 bool readMicrophone(std::int16_t* samples,std::size_t count) {
+#ifdef WOPLAY_CAST_3DS
+    std::unique_lock lock(sessionMutex,std::try_to_lock);
+    if (!lock) return false;
+#endif
     if (!active || active->mode!=Mode::Microphone) return false;
     auto current=active->client();
     if (current && current->track->isOpen()) current->mic->read(samples,count);
@@ -484,6 +534,10 @@ bool readMicrophone(std::int16_t* samples,std::size_t count) {
     return true;
 }
 void frame(const std::uint32_t* top,const std::uint32_t* bottom) {
+#ifdef WOPLAY_CAST_3DS
+    std::unique_lock lock(sessionMutex,std::try_to_lock);
+    if (!lock) return;
+#endif
     if (active) active->submit(top,bottom);
 }
 }
