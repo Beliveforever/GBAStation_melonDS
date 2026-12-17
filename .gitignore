@@ -18,3 +18,7 @@ build_*
 .DS_Store
 .vscode/settings.json
 build_script.sh
+
+# Local WoPlay build logs
+/build-woplay.log
+/wo-*.log
