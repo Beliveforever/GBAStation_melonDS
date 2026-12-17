@@ -105,11 +105,12 @@ bool getFileSize(std::ifstream& file, std::uint64_t& size)
 std::string findUsrCheatDat()
 {
 #ifdef WOPLAY_MODULE
-    if (const char* shared=wo_nds_firmware("usrcheat.dat")) return shared;
-    const auto database = std::filesystem::u8path(wo_system_dir()) / "usrcheat.dat";
-    if (std::ifstream(database, std::ios::binary))
-        return database.u8string();
-#endif
+    const char* database = wo_nds_firmware("usrcheat.dat");
+    std::error_code error;
+    if (database && std::filesystem::is_regular_file(std::filesystem::u8path(database), error))
+        return database;
+    return {};
+#else
     const char* candidates[] = {
         "sdmc:/GBAStation/cheats/usrcheat.dat",
         "/GBAStation/cheats/usrcheat.dat",
@@ -123,6 +124,7 @@ std::string findUsrCheatDat()
             return path;
     }
     return {};
+#endif
 }
 
 bool readNtString(std::istream& input, std::uint64_t end, std::string& text)
