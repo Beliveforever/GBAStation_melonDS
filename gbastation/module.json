@@ -1,7 +1,7 @@
 {
   "id": "melonds",
   "name": "melonDS",
-  "version": "1.1.5",
+  "version": "1.1.6",
   "nro": "woplay-melonds.nro",
   "settings": "../../config/cores/melonds/settings.json",
   "system_dir": "melonds",
@@ -42,6 +42,8 @@
   "hostSessionVersion": 1,
   "switchReturnVersion": 1,
   "profileStorageVersion": 1,
+  "storagePathsVersion": 1,
+  "playSessionVersion": 1,
   "stateExtensions": [
     ".ss0",
     ".ss1",
