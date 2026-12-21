@@ -639,6 +639,7 @@
             {
               "key": "core.melonds_dldi_path",
               "label": "DLDI 镜像路径",
+              "disk_image": true,
               "type": "string",
               "default": "",
               "max_length": 1024
