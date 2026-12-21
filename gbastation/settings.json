@@ -567,11 +567,42 @@
               ]
             }
           ]
+        },
+        {
+          "title": "DLDI",
+          "options": [
+            {
+              "key": "core.melonds_dldi_enabled",
+              "label": "启用 DLDI 存储",
+              "restart": true,
+              "type": "enum",
+              "default": "0",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "开启"
+                },
+                {
+                  "value": "0",
+                  "label": "关闭"
+                }
+              ]
+            },
+            {
+              "key": "core.melonds_dldi_path",
+              "label": "DLDI 镜像路径",
+              "disk_image": true,
+              "restart": true,
+              "type": "string",
+              "default": "",
+              "max_length": 1024
+            }
+          ]
         }
       ]
     },
     {
-      "name": "存档与外设",
+      "name": "存档",
       "hostPlatforms": [
         "switch"
       ],
@@ -614,35 +645,6 @@
               "min": 0,
               "max": 86400,
               "step": 1
-            }
-          ]
-        },
-        {
-          "title": "DLDI",
-          "options": [
-            {
-              "key": "core.melonds_dldi_enabled",
-              "label": "启用 DLDI 存储",
-              "type": "enum",
-              "default": "0",
-              "choices": [
-                {
-                  "value": "1",
-                  "label": "开启"
-                },
-                {
-                  "value": "0",
-                  "label": "关闭"
-                }
-              ]
-            },
-            {
-              "key": "core.melonds_dldi_path",
-              "label": "DLDI 镜像路径",
-              "disk_image": true,
-              "type": "string",
-              "default": "",
-              "max_length": 1024
             }
           ]
         }

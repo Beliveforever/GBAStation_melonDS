@@ -199,6 +199,7 @@ int main() {
     controls.reload();
     auto readOptions=[&]{
     options.bios7=firmware("bios7.bin");options.bios9=firmware("bios9.bin");options.firmware=firmware("firmware.bin");
+    options.dldiImage=setting("core.melonds_dldi_enabled",0)?wo_option("core.melonds_dldi_path",""):"";
     options.jit=setting("core.melonds_jit_enabled",1);
     options.fastmem=setting("core.melonds_jit_fast_memory",1);
     options.branch=setting("core.melonds_jit_branch",1);options.literal=setting("core.melonds_jit_literal",1);
