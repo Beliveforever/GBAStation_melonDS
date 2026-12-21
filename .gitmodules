@@ -1,3 +1,6 @@
 [submodule "external/rcheevos"]
 	path = external/rcheevos
 	url = https://github.com/RetroAchievements/rcheevos.git
+[submodule "woplay-sdk"]
+	path = woplay-sdk
+	url = https://github.com/Beliveforever/woplay-core-sdk.git
